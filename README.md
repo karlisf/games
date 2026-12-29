@@ -1,16 +1,26 @@
-# Tic-Tac-Toe (Offline PWA)
+# Offline Games PWA
 
 A zero-dependency single-page PWA built with vanilla JS (Node.js only for the local dev server), ready to host as a static GitHub Pages site (e.g. `https://<user>.github.io/<repo>/`).
 
-## Features
+## Games
 
+### Tic-Tac-Toe
 - **2 players** or **vs computer** (unbeatable minimax AI, human is X)
 - **Normal** rule (3 in a row wins) or **Misère** rule (3 in a row loses)
-- Win / draw score counter
-- **New round** and **Reset scores**
+- X / O / Draw score counter, **New round** and **Reset scores**
+- Keyboard: arrows / Home / End to move, Enter / Space to play, `N` new round, `S` reset scores, `M` toggle mode, `V` toggle rule
+
+### Marble Lift
+Move a marble from the bottom of a slightly tilted vertical board up into the **goal hole**, avoiding trap holes and metal pegs.
+- The marble rests on a horizontal bar with two end **stops** and draggable **handles**. Raising/lowering either end lifts and tilts the bar; the marble rolls under gravity and friction.
+- **Touch:** drag either handle (or either side rail) up/down; two fingers can move both ends at once.
+- **Keyboard:** `Q` / `A` = left end up / down, `P` / `L` = right end up / down, `R` = restart.
+- 3 levels, pot / fall counters and best time, all persisted locally.
+
+## Shared features
+- Mobile-first responsive layout, touch-friendly targets, safe-area support
+- Full keyboard support on desktop
 - Local state persistence (`localStorage`)
-- Mobile-first responsive layout with touch-friendly targets, safe-area support, and landscape handling
-- Full keyboard support: Tab into the board, arrow keys / Home / End to move, Enter or Space to play, plus `N` new round, `S` reset scores, `M` toggle mode, `V` toggle rule
 - Offline support via service worker + app-shell precache
 - Installable: web app manifest, SVG/PNG icons, maskable icon, install button when supported
 

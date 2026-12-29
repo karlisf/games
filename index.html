@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
-  <meta name="description" content="Play Tic-Tac-Toe offline. 2 players or vs computer, with normal and misère rules.">
-  <title>Tic-Tac-Toe</title>
+  <meta name="description" content="Offline games: Tic-Tac-Toe and Marble Lift. Play with touch or keyboard, installable PWA.">
+  <title>Games</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -22,91 +22,224 @@
         </div>
         <div>
           <p class="eyebrow">Offline PWA</p>
-          <h1>Tic-Tac-Toe</h1>
+          <h1>Games</h1>
         </div>
       </div>
-      <p class="tagline">A tiny game that works anywhere.</p>
+      <p class="tagline">Tiny games that work anywhere.</p>
     </header>
 
     <main class="main">
-      <section class="panel controls" aria-label="Game settings">
-        <div class="control-group">
-          <span class="control-label" id="mode-label">Mode</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
-            <label class="segmented-option">
-              <input type="radio" name="mode" value="pvp" checked>
-              <span>2 players</span>
-            </label>
-            <label class="segmented-option">
-              <input type="radio" name="mode" value="cpu">
-              <span>Vs computer</span>
-            </label>
+      <!-- Main menu -->
+      <div id="view-menu" class="game-view menu-view">
+        <section class="panel menu-intro">
+          <h2>Pick a game</h2>
+          <p>Install once, play anywhere — no connection needed.</p>
+        </section>
+
+        <div class="menu-grid">
+          <button class="game-card" type="button" data-game="tictactoe">
+            <div class="card-art" aria-hidden="true">
+              <svg viewBox="0 0 240 130" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="0" width="240" height="130" rx="10" fill="#f3ede3"/>
+                <g stroke="#cfc6b8" stroke-width="4" stroke-linecap="round">
+                  <line x1="90" y1="20" x2="90" y2="110"/>
+                  <line x1="150" y1="20" x2="150" y2="110"/>
+                  <line x1="50" y1="50" x2="190" y2="50"/>
+                  <line x1="50" y1="80" x2="190" y2="80"/>
+                </g>
+                <g stroke="#c2412d" stroke-width="5" stroke-linecap="round">
+                  <line x1="62" y1="28" x2="78" y2="44"/><line x1="78" y1="28" x2="62" y2="44"/>
+                  <line x1="122" y1="58" x2="138" y2="74"/><line x1="138" y1="58" x2="122" y2="74"/>
+                </g>
+                <g stroke="#1d6f6a" stroke-width="5" fill="none">
+                  <circle cx="170" cy="36" r="10"/>
+                  <circle cx="70" cy="95" r="10"/>
+                </g>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3>Tic-Tac-Toe</h3>
+              <p>2 players or vs computer. Normal or misère rules, win counter.</p>
+              <span class="card-cta">Play</span>
+            </div>
+          </button>
+
+          <button class="game-card" type="button" data-game="marble">
+            <div class="card-art" aria-hidden="true">
+              <svg viewBox="0 0 240 130" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="0" width="240" height="130" rx="10" fill="#e8decb"/>
+                <circle cx="120" cy="26" r="11" fill="#22180f" stroke="#2e9e6b" stroke-width="3"/>
+                <circle cx="70" cy="56" r="9" fill="#22180f" stroke="#8b6f4e" stroke-width="2"/>
+                <circle cx="176" cy="62" r="9" fill="#22180f" stroke="#8b6f4e" stroke-width="2"/>
+                <circle cx="104" cy="92" r="9" fill="#22180f" stroke="#8b6f4e" stroke-width="2"/>
+                <circle cx="146" cy="82" r="7" fill="#4c5864"/>
+                <g transform="rotate(-8 120 108)">
+                  <rect x="42" y="102" width="156" height="10" rx="4" fill="#6e4326" stroke="#3c2414" stroke-width="2"/>
+                  <rect x="42" y="96" width="8" height="20" rx="2" fill="#b98a55" stroke="#5c3b20" stroke-width="1.5"/>
+                  <rect x="190" y="96" width="8" height="20" rx="2" fill="#b98a55" stroke="#5c3b20" stroke-width="1.5"/>
+                </g>
+                <circle cx="128" cy="100" r="9" fill="#3b8fb5" stroke="#154662" stroke-width="2"/>
+                <circle cx="125" cy="97" r="2.5" fill="#fff"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3>Marble Lift</h3>
+              <p>Tilt the bar and lift the marble into the goal hole. 3 levels.</p>
+              <span class="card-cta">Play</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Game 1: Tic-Tac-Toe -->
+      <div id="view-tictactoe" class="game-view" hidden>
+        <div class="view-bar">
+          <button class="back-btn" type="button" data-menu-back>← Main menu</button>
+          <h2 class="view-title">Tic-Tac-Toe</h2>
+        </div>
+
+        <section class="panel controls" aria-label="Game settings">
+          <div class="control-group">
+            <span class="control-label" id="mode-label">Mode</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+              <label class="segmented-option">
+                <input type="radio" name="mode" value="pvp" checked>
+                <span>2 players</span>
+              </label>
+              <label class="segmented-option">
+                <input type="radio" name="mode" value="cpu">
+                <span>Vs computer</span>
+              </label>
+            </div>
           </div>
-        </div>
 
-        <div class="control-group">
-          <span class="control-label" id="rule-label">Rule</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="rule-label">
-            <label class="segmented-option">
-              <input type="radio" name="rule" value="normal" checked>
-              <span>Normal</span>
-            </label>
-            <label class="segmented-option">
-              <input type="radio" name="rule" value="misere">
-              <span>Misère</span>
-            </label>
+          <div class="control-group">
+            <span class="control-label" id="rule-label">Rule</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="rule-label">
+              <label class="segmented-option">
+                <input type="radio" name="rule" value="normal" checked>
+                <span>Normal</span>
+              </label>
+              <label class="segmented-option">
+                <input type="radio" name="rule" value="misere">
+                <span>Misère</span>
+              </label>
+            </div>
+            <p class="hint" id="rule-hint">Get 3 in a row to win.</p>
           </div>
-          <p class="hint" id="rule-hint">Get 3 in a row to win.</p>
-        </div>
-      </section>
+        </section>
 
-      <section class="panel scoreboard" aria-label="Scoreboard">
-        <div class="score-card score-x">
-          <p class="score-label" id="label-x">Player X</p>
-          <p class="score-value" id="score-x">0</p>
-        </div>
-        <div class="score-card score-draw">
-          <p class="score-label">Draws</p>
-          <p class="score-value" id="score-draw">0</p>
-        </div>
-        <div class="score-card score-o">
-          <p class="score-label" id="label-o">Player O</p>
-          <p class="score-value" id="score-o">0</p>
-        </div>
-      </section>
+        <section class="panel scoreboard" aria-label="Scoreboard">
+          <div class="score-card score-x">
+            <p class="score-label" id="label-x">Player X</p>
+            <p class="score-value" id="score-x">0</p>
+          </div>
+          <div class="score-card score-draw">
+            <p class="score-label">Draws</p>
+            <p class="score-value" id="score-draw">0</p>
+          </div>
+          <div class="score-card score-o">
+            <p class="score-label" id="label-o">Player O</p>
+            <p class="score-value" id="score-o">0</p>
+          </div>
+        </section>
 
-      <section class="panel game" aria-label="Game board">
-        <div class="status-bar">
-          <p class="status" id="status" aria-live="polite">X's turn</p>
-          <p class="round-note" id="round-note">Round 1</p>
+        <section class="panel game" aria-label="Game board">
+          <div class="status-bar">
+            <p class="status" id="status" aria-live="polite">X's turn</p>
+            <p class="round-note" id="round-note">Round 1</p>
+          </div>
+
+          <div class="board" id="board" role="group" aria-label="Tic-tac-toe board">
+            <button class="cell" type="button" data-index="0" tabindex="-1" aria-label="Cell 1, empty"></button>
+            <button class="cell" type="button" data-index="1" tabindex="-1" aria-label="Cell 2, empty"></button>
+            <button class="cell" type="button" data-index="2" tabindex="-1" aria-label="Cell 3, empty"></button>
+            <button class="cell" type="button" data-index="3" tabindex="-1" aria-label="Cell 4, empty"></button>
+            <button class="cell" type="button" data-index="4" tabindex="0" aria-label="Cell 5, empty"></button>
+            <button class="cell" type="button" data-index="5" tabindex="-1" aria-label="Cell 6, empty"></button>
+            <button class="cell" type="button" data-index="6" tabindex="-1" aria-label="Cell 7, empty"></button>
+            <button class="cell" type="button" data-index="7" tabindex="-1" aria-label="Cell 8, empty"></button>
+            <button class="cell" type="button" data-index="8" tabindex="-1" aria-label="Cell 9, empty"></button>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="new-round" type="button">New round</button>
+            <button class="btn btn-secondary" id="reset-scores" type="button">Reset scores</button>
+          </div>
+
+          <p class="keyboard-hint game-hint">Keyboard: arrows to move, Enter/Space to play · N new round · S reset scores · M mode · V rule</p>
+        </section>
+      </div>
+
+      <!-- Game 2: Marble Lift -->
+      <div id="view-marble" class="game-view" hidden>
+        <div class="view-bar">
+          <button class="back-btn" type="button" data-menu-back>← Main menu</button>
+          <h2 class="view-title">Marble Lift</h2>
         </div>
 
-        <div class="board" id="board" role="group" aria-label="Tic-tac-toe board">
-          <button class="cell" type="button" data-index="0" tabindex="-1" aria-label="Cell 1, empty"></button>
-          <button class="cell" type="button" data-index="1" tabindex="-1" aria-label="Cell 2, empty"></button>
-          <button class="cell" type="button" data-index="2" tabindex="-1" aria-label="Cell 3, empty"></button>
-          <button class="cell" type="button" data-index="3" tabindex="-1" aria-label="Cell 4, empty"></button>
-          <button class="cell" type="button" data-index="4" tabindex="0" aria-label="Cell 5, empty"></button>
-          <button class="cell" type="button" data-index="5" tabindex="-1" aria-label="Cell 6, empty"></button>
-          <button class="cell" type="button" data-index="6" tabindex="-1" aria-label="Cell 7, empty"></button>
-          <button class="cell" type="button" data-index="7" tabindex="-1" aria-label="Cell 8, empty"></button>
-          <button class="cell" type="button" data-index="8" tabindex="-1" aria-label="Cell 9, empty"></button>
-        </div>
+        <section class="panel controls marble-settings" aria-label="Marble settings">
+          <div class="control-group">
+            <span class="control-label" id="marble-level-label">Level</span>
+            <div class="segmented" id="marble-levels" role="radiogroup" aria-labelledby="marble-level-label">
+              <label class="segmented-option">
+                <input type="radio" name="level" value="0" checked>
+                <span>1</span>
+              </label>
+              <label class="segmented-option">
+                <input type="radio" name="level" value="1">
+                <span>2</span>
+              </label>
+              <label class="segmented-option">
+                <input type="radio" name="level" value="2">
+                <span>3</span>
+              </label>
+            </div>
+          </div>
 
-        <div class="actions">
-          <button class="btn btn-primary" id="new-round" type="button">New round</button>
-          <button class="btn btn-secondary" id="reset-scores" type="button">Reset scores</button>
-        </div>
-      </section>
+          <div class="scoreboard compact" aria-label="Marble scoreboard">
+            <div class="score-card score-x">
+              <p class="score-label">Pots</p>
+              <p class="score-value" id="marble-pots">0</p>
+            </div>
+            <div class="score-card score-draw">
+              <p class="score-label">Falls</p>
+              <p class="score-value" id="marble-falls">0</p>
+            </div>
+            <div class="score-card score-o">
+              <p class="score-label">Best</p>
+              <p class="score-value best-value" id="marble-best">—</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel game marble-game" aria-label="Marble board">
+          <div class="status-bar">
+            <p class="status" id="marble-status" aria-live="polite">Lift the marble to the goal hole</p>
+            <p class="round-note" id="marble-timer">0.0s</p>
+          </div>
+
+          <div class="marble-stage">
+            <canvas id="marble-canvas" tabindex="0" aria-label="Marble board. Drag the left or right bar handle up and down, or use Q and A for the left end, P and L for the right end."></canvas>
+          </div>
+
+          <p class="touch-hint">Drag a handle (or either side rail) up / down to lift and tilt the bar.</p>
+          <p class="keyboard-hint game-hint">Keyboard: Q / A = left end up / down · P / L = right end up / down · R = restart</p>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="marble-restart" type="button">Restart</button>
+            <button class="btn btn-secondary" id="marble-reset" type="button">Reset scores</button>
+          </div>
+        </section>
+      </div>
     </main>
 
     <footer class="footer">
       <p id="install-hint">Tip: install from your browser menu for the full app experience.</p>
       <button class="btn btn-ghost" id="install-btn" type="button" hidden>Install app</button>
-      <p class="keyboard-hint">Keyboard: arrows to move, Enter/Space to play · N new round · S reset scores · M mode · V rule</p>
     </footer>
   </div>
 
-  <script src="./app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

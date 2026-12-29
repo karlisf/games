@@ -1,10 +1,12 @@
 /* Tic-Tac-Toe PWA service worker */
-const CACHE_NAME = 'tictactoe-v2';
+const CACHE_NAME = 'games-v5';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './games/tictactoe.js',
+  './games/marble.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -24,7 +26,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key.startsWith('tictactoe-') && key !== CACHE_NAME)
+          .filter((key) => (key.startsWith('tictactoe-') || key.startsWith('games-')) && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
