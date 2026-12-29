@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Tic-Tac-Toe icon">
+  <defs>
+    <style>
+      .bg { fill: #f6f3ee; }
+      .grid { stroke: #cfc8bc; stroke-width: 18; stroke-linecap: round; }
+      .x { stroke: #c2412d; stroke-width: 26; stroke-linecap: round; fill: none; }
+      .o { stroke: #1d6f6a; stroke-width: 24; fill: none; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="512" height="512" rx="108"/>
+  <g class="grid">
+    <line x1="196" y1="116" x2="196" y2="396"/>
+    <line x1="316" y1="116" x2="316" y2="396"/>
+    <line x1="116" y1="196" x2="396" y2="196"/>
+    <line x1="116" y1="316" x2="396" y2="316"/>
+  </g>
+  <g class="x">
+    <line x1="138" y1="138" x2="174" y2="174"/>
+    <line x1="174" y1="138" x2="138" y2="174"/>
+    <line x1="338" y1="338" x2="374" y2="374"/>
+    <line x1="374" y1="338" x2="338" y2="374"/>
+    <line x1="238" y1="238" x2="274" y2="274"/>
+    <line x1="274" y1="238" x2="238" y2="274"/>
+  </g>
+  <g class="o">
+    <circle cx="356" cy="156" r="30"/>
+    <circle cx="156" cy="356" r="30"/>
+  </g>
+</svg>

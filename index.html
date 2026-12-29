@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Play Tic-Tac-Toe offline. 2 players or vs computer, with normal and misère rules.">
+  <title>Tic-Tac-Toe</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <p class="eyebrow">Offline PWA</p>
+          <h1>Tic-Tac-Toe</h1>
+        </div>
+      </div>
+      <p class="tagline">A tiny game that works anywhere.</p>
+    </header>
+
+    <main class="main">
+      <section class="panel controls" aria-label="Game settings">
+        <div class="control-group">
+          <span class="control-label" id="mode-label">Mode</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+            <label class="segmented-option">
+              <input type="radio" name="mode" value="pvp" checked>
+              <span>2 players</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="mode" value="cpu">
+              <span>Vs computer</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label" id="rule-label">Rule</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="rule-label">
+            <label class="segmented-option">
+              <input type="radio" name="rule" value="normal" checked>
+              <span>Normal</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="rule" value="misere">
+              <span>Misère</span>
+            </label>
+          </div>
+          <p class="hint" id="rule-hint">Get 3 in a row to win.</p>
+        </div>
+      </section>
+
+      <section class="panel scoreboard" aria-label="Scoreboard">
+        <div class="score-card score-x">
+          <p class="score-label" id="label-x">Player X</p>
+          <p class="score-value" id="score-x">0</p>
+        </div>
+        <div class="score-card score-draw">
+          <p class="score-label">Draws</p>
+          <p class="score-value" id="score-draw">0</p>
+        </div>
+        <div class="score-card score-o">
+          <p class="score-label" id="label-o">Player O</p>
+          <p class="score-value" id="score-o">0</p>
+        </div>
+      </section>
+
+      <section class="panel game" aria-label="Game board">
+        <div class="status-bar">
+          <p class="status" id="status" aria-live="polite">X's turn</p>
+          <p class="round-note" id="round-note">Round 1</p>
+        </div>
+
+        <div class="board" id="board" role="group" aria-label="Tic-tac-toe board">
+          <button class="cell" type="button" data-index="0" tabindex="-1" aria-label="Cell 1, empty"></button>
+          <button class="cell" type="button" data-index="1" tabindex="-1" aria-label="Cell 2, empty"></button>
+          <button class="cell" type="button" data-index="2" tabindex="-1" aria-label="Cell 3, empty"></button>
+          <button class="cell" type="button" data-index="3" tabindex="-1" aria-label="Cell 4, empty"></button>
+          <button class="cell" type="button" data-index="4" tabindex="0" aria-label="Cell 5, empty"></button>
+          <button class="cell" type="button" data-index="5" tabindex="-1" aria-label="Cell 6, empty"></button>
+          <button class="cell" type="button" data-index="6" tabindex="-1" aria-label="Cell 7, empty"></button>
+          <button class="cell" type="button" data-index="7" tabindex="-1" aria-label="Cell 8, empty"></button>
+          <button class="cell" type="button" data-index="8" tabindex="-1" aria-label="Cell 9, empty"></button>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="new-round" type="button">New round</button>
+          <button class="btn btn-secondary" id="reset-scores" type="button">Reset scores</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p id="install-hint">Tip: install from your browser menu for the full app experience.</p>
+      <button class="btn btn-ghost" id="install-btn" type="button" hidden>Install app</button>
+      <p class="keyboard-hint">Keyboard: arrows to move, Enter/Space to play · N new round · S reset scores · M mode · V rule</p>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
