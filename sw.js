@@ -1,5 +1,5 @@
 /* Tic-Tac-Toe PWA service worker */
-const CACHE_NAME = 'games-v5';
+const CACHE_NAME = 'games-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,13 @@ const ASSETS = [
   './app.js',
   './games/tictactoe.js',
   './games/marble.js',
+  './games/chess.js',
+  './games/chess/rules.js',
+  './games/chess/book.js',
+  './games/chess/coach.js',
+  './games/chess/pieces.js',
+  './games/chess/openings-white.js',
+  './games/chess/openings-black.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',

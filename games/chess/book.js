@@ -1,0 +1,84 @@
+// Builds a searchable book from the opening texts.
+//
+// Text format, one move per line:   <move> | <reason>
+//   Nf3 | ...    a book move. A "?" after the move marks an opponent mistake that you must punish.
+//   ? Qh5 | ...  a common mistake, played instead of the next book move
+//   ?! h3 | ... a weaker move, not a clear mistake
+//   ~ d3 | ...   a playable move that does not belong to this course
+// `from` holds the moves before the text. Another line explains those moves.
+//
+// The book uses positions, not move orders. Two lines that reach the same position share it.
+
+import { startPosition, fromSan, play, toFen } from './rules.js';
+import { WHITE_OPENINGS } from './openings-white.js';
+import { BLACK_OPENINGS } from './openings-black.js';
+
+const KINDS = { '?': 'bad', '?!': 'weak', '~': 'ok' };
+
+export const OPENINGS = [...WHITE_OPENINGS, ...BLACK_OPENINGS];
+
+/** Applies a SAN move (without annotation). Throws when the move is illegal. */
+export function applySan(pos, san) {
+  const move = fromSan(pos, san);
+  if (!move) throw new Error(`Illegal move ${san} in ${toFen(pos)}`);
+  return play(pos, move);
+}
+
+const cache = new Map();
+
+/**
+ * nodes: Map<positionKey, { moves: Map<san, { why, mistake }>, alternatives: Map<san, { why, kind }>, lines: Set<number> }>
+ * lines: [{ name, end, sans, keys }]   keys[i] is the position before sans[i]; the last key is the final position.
+ */
+export function buildBook(opening) {
+  if (cache.has(opening.id)) return cache.get(opening.id);
+
+  const nodes = new Map();
+  const nodeAt = (key) => {
+    if (!nodes.has(key)) nodes.set(key, { moves: new Map(), alternatives: new Map(), lines: new Set() });
+    return nodes.get(key);
+  };
+
+  const lines = opening.lines.map((source, index) => {
+    let pos = startPosition();
+    const line = { name: source.name, end: source.end, sans: [], keys: [] };
+    const step = (san, why, mistake) => {
+      const key = toFen(pos);
+      const node = nodeAt(key);
+      const next = applySan(pos, san);
+      node.lines.add(index);
+      const known = node.moves.get(san);
+      if (!known) node.moves.set(san, { why, mistake });
+      else if (!known.why) Object.assign(known, { why, mistake });
+      line.sans.push(san);
+      line.keys.push(key);
+      pos = next;
+    };
+
+    for (const san of (source.from || '').split(' ').filter(Boolean)) step(san, '', false);
+    for (const row of source.moves.split('\n')) {
+      const text = row.trim();
+      if (!text) continue;
+      const cut = text.indexOf(' | ');
+      const head = text.slice(0, cut);
+      const why = text.slice(cut + 3);
+      const alternative = /^(\?!?|~) (\S+)$/.exec(head);
+      if (alternative) {
+        applySan(pos, alternative[2]);
+        const { alternatives } = nodeAt(toFen(pos));
+        if (!alternatives.has(alternative[2])) {
+          alternatives.set(alternative[2], { why, kind: KINDS[alternative[1]] });
+        }
+      } else {
+        step(head.replace(/\?$/, ''), why, head.endsWith('?'));
+      }
+    }
+    line.keys.push(toFen(pos));
+    nodeAt(toFen(pos)).lines.add(index);
+    return line;
+  });
+
+  const book = { nodes, lines };
+  cache.set(opening.id, book);
+  return book;
+}

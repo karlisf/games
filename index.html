@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
-  <meta name="description" content="Offline games: Tic-Tac-Toe and Marble Lift. Play with touch or keyboard, installable PWA.">
+  <meta name="description" content="Offline games: Tic-Tac-Toe, Marble Lift and a chess opening trainer. Play with touch or keyboard, installable PWA.">
   <title>Games</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
@@ -86,6 +86,30 @@
               <h3>Marble Lift</h3>
               <p>Tilt the bar and lift the marble into the goal hole. 3 levels.</p>
               <span class="card-cta">Play</span>
+            </div>
+          </button>
+
+          <button class="game-card" type="button" data-game="chess">
+            <div class="card-art" aria-hidden="true">
+              <svg viewBox="0 0 240 130" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="0" width="240" height="130" rx="10" fill="#f3ead9"/>
+                <g transform="translate(-8 1) scale(32)" fill="#8fb3ac"><rect x="1" y="0" width="1" height="1"/><rect x="3" y="0" width="1" height="1"/><rect x="5" y="0" width="1" height="1"/><rect x="7" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/></g>
+                <g transform="translate(26 14) scale(2.2)" fill="#fffdf9" stroke="#2b3440" stroke-width="1.5" stroke-linejoin="round">
+                  <path d="M14.5 32.500c.2-6.500 7-8.500 6.800-13.200-2 2.400-4.600 2-6.300 4.700-1.600 1.500-5 .6-5-2 .6-3.600 4-6.300 5.200-10L16 7.500l3.800 2.800C28.500 10.300 32.500 18 31.500 32.500z"/>
+                  <path d="M11 37.500h23v-3.200c0-1-.8-1.800-1.800-1.800H12.800c-1 0-1.800.8-1.800 1.800z"/>
+                </g>
+                <g transform="translate(122 14) scale(2.200)" fill="#2b3440" stroke="#2b3440" stroke-width="1.500" stroke-linejoin="round">
+                  <path d="M17 32.500c.3-2.600 2-3.700 2.200-6h6.600c.2 2.300 1.900 3.400 2.200 6z"/>
+                  <path d="M22.500 10.500c-5.500 4-7.700 8-6.700 11.500.5 1.700 1.700 2.700 3 3.500h7.400c1.300-.8 2.500-1.800 3-3.500 1-3.500-1.200-7.500-6.700-11.500z"/>
+                  <circle cx="22.500" cy="8.200" r="2.300"/>
+                  <path d="M11 37.500h23v-3.200c0-1-.8-1.800-1.800-1.800H12.800c-1 0-1.800.8-1.800 1.800z"/>
+                </g>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3>Chess Openings</h3>
+              <p>Learn popular openings move by move, with hints and a reason for every move.</p>
+              <span class="card-cta">Train</span>
             </div>
           </button>
         </div>
@@ -231,6 +255,90 @@
             <button class="btn btn-secondary" id="marble-reset" type="button">Reset scores</button>
           </div>
         </section>
+      </div>
+
+      <!-- Game 3: Chess opening trainer -->
+      <div id="view-chess" class="game-view" hidden>
+        <div id="chess-list" class="chess-screen">
+          <div class="view-bar">
+            <button class="back-btn" type="button" data-menu-back>← Main menu</button>
+            <h2 class="view-title">Chess Openings</h2>
+          </div>
+          <section class="panel controls chess-filter" aria-label="Opening filter">
+            <div class="control-group">
+              <span class="control-label" id="chess-filter-label">I want to learn</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="chess-filter-label">
+                <label class="segmented-option">
+                  <input type="radio" name="chess-filter" value="white" checked>
+                  <span>White</span>
+                </label>
+                <label class="segmented-option">
+                  <input type="radio" name="chess-filter" value="e4">
+                  <span>Black vs 1.&nbsp;e4</span>
+                </label>
+                <label class="segmented-option">
+                  <input type="radio" name="chess-filter" value="d4">
+                  <span>Black vs 1.&nbsp;d4</span>
+                </label>
+              </div>
+            </div>
+          </section>
+          <div id="chess-cards" class="chess-cards"></div>
+        </div>
+
+        <div id="chess-trainer" class="chess-screen" hidden>
+          <div class="view-bar">
+            <button class="back-btn" type="button" id="chess-back">← Openings</button>
+            <h2 class="view-title" id="chess-title"></h2>
+          </div>
+
+          <section class="panel game chess-game" aria-label="Chess opening trainer">
+            <div class="chess-main">
+              <div class="status-bar">
+                <p class="status" id="chess-status" aria-live="polite"></p>
+                <p class="round-note" id="chess-line-note"></p>
+              </div>
+              <div class="chess-board-wrap">
+                <div id="chess-board" role="group" aria-label="Chess board"></div>
+                <svg id="chess-arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+                <div id="chess-files" class="chess-files" aria-hidden="true"></div>
+              </div>
+              <div class="actions chess-actions">
+                <button class="btn btn-primary" id="chess-hint" type="button">Hint</button>
+                <button class="btn btn-secondary" id="chess-undo" type="button">Take back</button>
+              </div>
+            </div>
+            <div class="chess-side">
+              <div id="chess-coach" aria-live="polite"></div>
+              <div id="chess-moves" role="group" aria-label="Moves"></div>
+            </div>
+          </section>
+
+          <section class="panel controls" aria-label="Training settings">
+            <div class="control-group">
+              <span class="control-label" id="chess-opponent-label">Opponent moves</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="chess-opponent-label">
+                <label class="segmented-option">
+                  <input type="radio" name="chess-opponent" value="cpu" checked>
+                  <span>Computer</span>
+                </label>
+                <label class="segmented-option">
+                  <input type="radio" name="chess-opponent" value="me">
+                  <span>I play both</span>
+                </label>
+              </div>
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="chess-line">Line</label>
+              <select id="chess-line" class="chess-select"></select>
+            </div>
+            <div class="chess-tools">
+              <button class="btn btn-secondary" id="chess-restart" type="button">Start again</button>
+              <button class="btn btn-secondary" id="chess-flip" type="button">Flip board</button>
+            </div>
+            <p class="keyboard-hint">Keyboard: arrows and Enter on the board · H hint · U take back · N start again · F flip</p>
+          </section>
+        </div>
       </div>
     </main>
 

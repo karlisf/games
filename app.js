@@ -1,9 +1,11 @@
 import { mountTicTacToe } from './games/tictactoe.js';
 import { mountMarble } from './games/marble.js';
+import { mountChess } from './games/chess.js';
 
 const GAMES = {
   tictactoe: { rootId: 'view-tictactoe', title: 'Games · Tic-Tac-Toe', mount: mountTicTacToe },
   marble: { rootId: 'view-marble', title: 'Games · Marble Lift', mount: mountMarble },
+  chess: { rootId: 'view-chess', title: 'Games · Chess Openings', mount: mountChess },
 };
 const MENU_ID = 'view-menu';
 const MENU_TITLE = 'Games';

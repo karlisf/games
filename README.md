@@ -17,6 +17,17 @@ Move a marble from the bottom of a slightly tilted vertical board up into the **
 - **Keyboard:** `Q` / `A` = left end up / down, `P` / `L` = right end up / down, `R` = restart.
 - 3 levels, pot / fall counters and best time, all persisted locally.
 
+### Chess Openings
+An interactive opening trainer for players of about 600-1200 Elo. The full opening book is part of the app, so it works offline.
+- **13 openings, 62 lines.** White: Italian, London, Queen's Gambit, Vienna, Scotch, Ruy Lopez. Black against 1. e4: 1...e5, Caro-Kann, Scandinavian, French, Sicilian Dragon. Black against 1. d4: 1...d5, King's Indian.
+- **Move pieces** with tap-tap, drag or keyboard. **Hint** first names the piece, then shows the move with its reason, then plays it for you.
+- **Opponent:** the computer plays the replies, or you play both sides.
+- **Reasons:** every book move has one, and so do many common mistakes. For all other moves, a small search looks for material loss, and opening principles explain the rest. It is not a full chess engine.
+- A line counts as learned when you finish it without a mistake and without the full hint.
+- Keyboard: arrows / Enter on the board, `H` hint, `U` take back, `N` start again, `F` flip board
+
+To change the book, edit `games/chess/openings-white.js` or `games/chess/openings-black.js`. The text format is described in `games/chess/book.js`. Then run `npm test`, which checks that every move is legal and has a reason.
+
 ## Shared features
 - Mobile-first responsive layout, touch-friendly targets, safe-area support
 - Full keyboard support on desktop

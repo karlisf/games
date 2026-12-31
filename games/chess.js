@@ -1,0 +1,601 @@
+import { legalMoves, play, startPosition, toFen, toSan, fromSan, inCheck, parseSq, sqName, fileOf, rankOf, K } from './chess/rules.js';
+import { OPENINGS, buildBook, applySan } from './chess/book.js';
+import { judge } from './chess/coach.js';
+import { PIECE_SYMBOLS, pieceSvg, miniBoard } from './chess/pieces.js';
+
+const STORAGE_KEY = 'chess-openings-v1';
+const REPLY_DELAY = 500;
+const PIECE_NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+const VERDICTS = {
+  book: { label: 'Good move', tone: 'good' },
+  mistake: { label: 'A common mistake', tone: 'bad' },
+  bad: { label: 'Mistake', tone: 'bad' },
+  weak: { label: 'Weaker move', tone: 'warn' },
+  ok: { label: 'Playable, but not in this course', tone: 'warn' },
+};
+const GROUPS = {
+  white: (o) => o.side === 'w',
+  e4: (o) => o.against === 'e4',
+  d4: (o) => o.against === 'd4',
+};
+
+const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+export function mountChess(root) {
+  const $ = (sel) => root.querySelector(sel);
+  const listEl = $('#chess-list');
+  const trainerEl = $('#chess-trainer');
+  const cardsEl = $('#chess-cards');
+  const boardEl = $('#chess-board');
+  const arrowsEl = $('#chess-arrows');
+  const statusEl = $('#chess-status');
+  const lineNoteEl = $('#chess-line-note');
+  const coachEl = $('#chess-coach');
+  const movesEl = $('#chess-moves');
+  const lineSelect = $('#chess-line');
+  const hintBtn = $('#chess-hint');
+  const undoBtn = $('#chess-undo');
+  const restartBtn = $('#chess-restart');
+  const titleEl = $('#chess-title');
+
+  const abort = new AbortController();
+  const on = (el, type, fn) => el.addEventListener(type, fn, { signal: abort.signal });
+
+  // Saved between visits
+  const saved = load();
+
+  // Current training session
+  let opening = null;
+  let book = null;
+  let target = 0; // index of the line that the computer and the hints follow
+  let steps = []; // [{ san, move, why, mistake }]
+  let positions = [startPosition()];
+  let pending = null; // a move that the book does not have: { san, move, kind, text, reply }
+  let hint = 0; // 0 = none, 1 = which piece, 2 = full move
+  let clean = true; // no mistake and no full hint in this run
+  let done = false;
+  let selected = -1;
+  let viewPly = null; // looks at an earlier position when set
+  let flipped = false;
+  let focusSq = -1;
+  let timer = 0;
+  let drag = null;
+  let ignoreClick = false;
+
+  function load() {
+    const base = { filter: 'white', opponent: 'cpu', progress: {}, session: null };
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!raw || typeof raw !== 'object') return base;
+      if (raw.filter in GROUPS) base.filter = raw.filter;
+      if (raw.opponent === 'me') base.opponent = 'me';
+      if (raw.progress && typeof raw.progress === 'object') base.progress = raw.progress;
+      if (raw.session && Array.isArray(raw.session.moves)) base.session = raw.session;
+    } catch {
+      // ignore damaged or blocked storage
+    }
+    return base;
+  }
+
+  function save() {
+    saved.session = opening && {
+      opening: opening.id, choice: lineSelect.value, target, clean, moves: steps.map((s) => s.san),
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch {
+      // ignore
+    }
+  }
+
+  // --- Progress ---
+  const progressKey = (o, i) => `${o.id}/${o.lines[i].name}`;
+  const progressOf = (o, i) => {
+    const p = saved.progress[progressKey(o, i)];
+    return { done: Number(p?.done) || 0, clean: Number(p?.clean) || 0 };
+  };
+
+  function leastPractised(indexes) {
+    const rank = (i) => {
+      const p = progressOf(opening, i);
+      return p.clean * 1000 + p.done + Math.random() * 0.9;
+    };
+    return [...indexes].map((i) => [rank(i), i]).sort((a, b) => a[0] - b[0])[0][1];
+  }
+
+  // --- Session helpers ---
+  const current = () => positions[positions.length - 1];
+  const nodeHere = () => book.nodes.get(toFen(current()));
+  const studentSide = () => (opening.side === 'w' ? 1 : -1);
+  const isStudentTurn = () => current().turn === studentSide();
+  const canMove = () => !done && !pending && viewPly === null && (saved.opponent === 'me' || isStudentTurn());
+
+  function targetSan() {
+    const line = book.lines[target];
+    return line.sans[line.keys.indexOf(toFen(current()))];
+  }
+
+  function openOpening(id, choice = 'auto', session = null) {
+    opening = OPENINGS.find((o) => o.id === id);
+    book = buildBook(opening);
+    flipped = opening.side === 'b';
+    titleEl.textContent = opening.name;
+    renderLineOptions();
+    lineSelect.value = choice;
+    if (lineSelect.selectedIndex < 0) lineSelect.value = 'auto';
+    listEl.hidden = true;
+    trainerEl.hidden = false;
+    restart(session);
+  }
+
+  function restart(session = null) {
+    clearTimeout(timer);
+    steps = [];
+    positions = [startPosition()];
+    pending = null;
+    hint = 0;
+    clean = true;
+    done = false;
+    selected = -1;
+    viewPly = null;
+    target = lineSelect.value === 'auto' ? leastPractised(book.lines.keys()) : Number(lineSelect.value);
+    if (session) {
+      if (book.lines[session.target]) target = session.target;
+      clean = session.clean !== false;
+      for (const san of session.moves) {
+        if (!nodeHere()?.moves.has(san)) break; // the book changed since the last visit
+        push(san);
+      }
+      done = toFen(current()) === book.lines[target].keys.at(-1);
+    }
+    focusSq = parseSq(opening.side === 'w' ? 'e2' : 'e7');
+    save();
+    render();
+    scheduleReply();
+  }
+
+  function push(san) {
+    const pos = current();
+    const { why, mistake } = nodeHere().moves.get(san);
+    const move = fromSan(pos, san);
+    steps.push({ san, move, why, mistake });
+    positions.push(play(pos, move));
+    const key = toFen(current());
+    if (!book.lines[target].keys.includes(key)) target = leastPractised(book.nodes.get(key).lines);
+  }
+
+  function commit(san) {
+    push(san);
+    hint = 0;
+    selected = -1;
+    viewPly = null;
+    if (toFen(current()) === book.lines[target].keys.at(-1)) {
+      done = true;
+      const p = progressOf(opening, target);
+      saved.progress[progressKey(opening, target)] = { done: p.done + 1, clean: p.clean + (clean ? 1 : 0) };
+      renderLineOptions();
+    }
+    save();
+    render();
+    scheduleReply();
+  }
+
+  function scheduleReply() {
+    clearTimeout(timer);
+    if (done || pending || saved.opponent === 'me' || isStudentTurn()) return;
+    timer = setTimeout(() => commit(targetSan()), REPLY_DELAY);
+  }
+
+  function tryMove(from, to) {
+    // The book has no underpromotion, so a promotion always gives a queen.
+    const move = legalMoves(current()).find((m) => m.from === from && m.to === to);
+    selected = -1;
+    if (!move) {
+      render();
+      return;
+    }
+    const san = toSan(current(), move);
+    const node = nodeHere();
+    if (node.moves.has(san)) {
+      commit(san);
+      return;
+    }
+
+    hint = 0;
+    const known = node.alternatives.get(san);
+    pending = known ? { san, move, kind: known.kind, text: [known.why], reply: null } : { san, move, kind: null, text: [], reply: null };
+    render();
+    if (known) finishJudgement();
+    else timer = setTimeout(() => { // lets the board show the move before the search starts
+      Object.assign(pending, judge(current(), move, {
+        bookMoves: [...node.moves.keys()].map((s) => fromSan(current(), s)),
+        history: steps.map((s) => s.move),
+        laterSans: laterMoves(node),
+      }));
+      finishJudgement();
+    }, 40);
+  }
+
+  function finishJudgement() {
+    if (isStudentTurn() && pending.kind !== 'ok') clean = false;
+    save();
+    render();
+  }
+
+  /** Moves that the same side plays later in the lines through this position. */
+  function laterMoves(node) {
+    const key = toFen(current());
+    const out = new Set();
+    for (const i of node.lines) {
+      const line = book.lines[i];
+      for (let p = line.keys.indexOf(key) + 2; p < line.sans.length; p += 2) out.add(line.sans[p]);
+    }
+    return out;
+  }
+
+  function takeBack() {
+    clearTimeout(timer);
+    selected = -1;
+    if (pending) {
+      pending = null;
+    } else if (viewPly !== null) {
+      viewPly = null;
+    } else if (canTakeBack()) {
+      do {
+        steps.pop();
+        positions.pop();
+      } while (saved.opponent === 'cpu' && !isStudentTurn());
+      done = false;
+      hint = 0;
+      save();
+    }
+    render();
+    scheduleReply();
+  }
+
+  const canTakeBack = () => steps.length > (saved.opponent === 'cpu' && opening.side === 'b' ? 1 : 0);
+
+  function nextHint() {
+    if (done) {
+      lineSelect.value = 'auto';
+      restart();
+      return;
+    }
+    if (!canMove()) return;
+    selected = -1;
+    if (hint === 2) {
+      commit(targetSan());
+      return;
+    }
+    hint++;
+    if (hint === 2 && isStudentTurn()) clean = false;
+    save();
+    render();
+  }
+
+  // --- Rendering: list of openings ---
+  function renderList() {
+    clearTimeout(timer);
+    opening = null;
+    listEl.hidden = false;
+    trainerEl.hidden = true;
+    for (const input of root.querySelectorAll('input[name="chess-filter"]')) input.checked = input.value === saved.filter;
+    cardsEl.innerHTML = OPENINGS.filter(GROUPS[saved.filter]).map((o) => {
+      const learned = o.lines.filter((_, i) => progressOf(o, i).clean > 0).length;
+      const pos = o.start.split(' ').reduce(applySan, startPosition());
+      return `<button class="chess-card panel" type="button" data-opening="${o.id}">
+        ${miniBoard(pos, o.side === 'b')}
+        <span class="chess-card-body">
+          <strong>${escapeHtml(o.name)}</strong>
+          <span class="chess-card-moves">${numbered(o.start.split(' '))}</span>
+          <span class="chess-card-idea">${escapeHtml(o.idea)}</span>
+          <span class="chess-card-progress${learned === o.lines.length ? ' full' : ''}">${learned} of ${o.lines.length} lines learned</span>
+        </span>
+      </button>`;
+    }).join('');
+  }
+
+  const numbered = (sans) => sans.map((s, i) => (i % 2 ? s : `${i / 2 + 1}. ${s}`)).join(' ');
+
+  // --- Rendering: trainer ---
+  function renderLineOptions() {
+    const value = lineSelect.value;
+    lineSelect.innerHTML = '<option value="auto">Surprise me (least practised first)</option>' + opening.lines.map((l, i) => {
+      const p = progressOf(opening, i);
+      return `<option value="${i}">${p.clean ? '✓ ' : p.done ? '• ' : ''}${escapeHtml(l.name)}</option>`;
+    }).join('');
+    lineSelect.value = value;
+  }
+
+  function render() {
+    if (!opening) return;
+    renderBoard();
+    renderStatus();
+    renderCoach();
+    renderMoves();
+    for (const input of root.querySelectorAll('input[name="chess-opponent"]')) input.checked = input.value === saved.opponent;
+
+    hintBtn.textContent = done ? 'Next line' : ['Hint', 'Show the move', 'Play it for me'][hint];
+    hintBtn.disabled = !done && !canMove();
+    undoBtn.textContent = pending ? 'Try again' : viewPly !== null ? 'Back to now' : 'Take back';
+    undoBtn.disabled = pending ? !pending.kind : viewPly === null && !canTakeBack();
+    const undoIsMain = Boolean(pending) || viewPly !== null;
+    undoBtn.classList.toggle('btn-primary', undoIsMain);
+    undoBtn.classList.toggle('btn-secondary', !undoIsMain);
+    hintBtn.classList.toggle('btn-primary', !undoIsMain);
+    hintBtn.classList.toggle('btn-secondary', undoIsMain);
+  }
+
+  function shownPosition() {
+    if (viewPly !== null) return positions[viewPly + 1];
+    return pending ? play(current(), pending.move) : current();
+  }
+
+  const squareAt = (col, row) => (flipped ? row * 16 + 7 - col : (7 - row) * 16 + col);
+
+  function renderBoard() {
+    const pos = shownPosition();
+    const last = viewPly !== null ? steps[viewPly].move : pending ? pending.move : steps.at(-1)?.move;
+    const targets = new Map(selected >= 0 ? legalMoves(current()).filter((m) => m.from === selected).map((m) => [m.to, m]) : []);
+    const movable = canMove();
+    const checkedKing = inCheck(pos) ? pos.b.indexOf(pos.turn * K) : -1;
+    const hintFrom = hint && viewPly === null && !pending ? fromSan(current(), targetSan()) : null;
+
+    [...boardEl.children].forEach((cell, i) => {
+      const col = i % 8;
+      const row = Math.floor(i / 8);
+      const sq = squareAt(col, row);
+      const piece = pos.b[sq];
+      if (cell.dataset.piece !== String(piece)) {
+        cell.dataset.piece = piece;
+        cell.innerHTML = piece ? pieceSvg(piece) : '';
+      }
+      const mine = movable && piece * pos.turn > 0;
+      const classes = ['chess-sq', (fileOf(sq) + rankOf(sq)) % 2 ? 'light' : 'dark'];
+      if (mine) classes.push('movable');
+      if (last && (sq === last.from || sq === last.to)) classes.push(pending?.kind && viewPly === null ? VERDICTS[pending.kind].tone : 'last');
+      if (sq === selected) classes.push('selected');
+      if (targets.has(sq)) classes.push(targets.get(sq).captured ? 'target capture' : 'target');
+      if (sq === checkedKing) classes.push('check');
+      if (hintFrom && sq === hintFrom.from) classes.push('hinted');
+      cell.className = classes.join(' ');
+      cell.dataset.sq = sq;
+      cell.dataset.rank = col === 0 ? rankOf(sq) + 1 : '';
+      cell.tabIndex = sq === focusSq ? 0 : -1;
+      const name = piece ? `${piece > 0 ? 'white' : 'black'} ${PIECE_NAMES[Math.abs(piece)]}` : 'empty';
+      cell.setAttribute('aria-label', `${sqName(sq)}, ${name}${sq === selected ? ', selected' : targets.has(sq) ? ', possible move' : ''}`);
+    });
+
+    $('#chess-files').innerHTML = [...(flipped ? 'hgfedcba' : 'abcdefgh')].map((f) => `<span>${f}</span>`).join('');
+
+    const arrows = [];
+    if (hint === 2 && hintFrom) arrows.push([hintFrom, 'good']);
+    if (pending?.reply && viewPly === null) arrows.push([pending.reply, 'bad']);
+    arrowsEl.innerHTML = arrows.map(([m, tone]) => arrow(m, tone)).join('');
+  }
+
+  function arrow({ from, to }, tone) {
+    const centre = (sq) => (flipped ? [7.5 - fileOf(sq), rankOf(sq) + 0.5] : [fileOf(sq) + 0.5, 7.5 - rankOf(sq)]);
+    const [x1, y1] = centre(from);
+    const [x2, y2] = centre(to);
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
+    const [bx, by] = [x2 - ux * 0.42, y2 - uy * 0.42];
+    const pt = (x, y) => `${x.toFixed(3)},${y.toFixed(3)}`;
+    return `<g class="${tone}"><line x1="${x1 + ux * 0.3}" y1="${y1 + uy * 0.3}" x2="${bx}" y2="${by}"/>` +
+      `<polygon points="${pt(x2, y2)} ${pt(bx - uy * 0.24, by + ux * 0.24)} ${pt(bx + uy * 0.24, by - ux * 0.24)}"/></g>`;
+  }
+
+  function renderStatus() {
+    const side = current().turn > 0 ? 'White' : 'Black';
+    let text;
+    if (viewPly !== null) text = `Position after ${moveLabel(viewPly)}`;
+    else if (pending) text = pending.kind ? `${pending.san}: ${VERDICTS[pending.kind].label.toLowerCase()}` : 'Checking your move…';
+    else if (done) text = clean ? 'Line complete, no mistakes!' : 'Line complete';
+    else if (!isStudentTurn()) text = saved.opponent === 'me' ? `Play the move of ${side}` : `${side} moves…`;
+    else text = `Your move (${side})`;
+    statusEl.textContent = text;
+    lineNoteEl.textContent = done || lineSelect.value !== 'auto' ? book.lines[target].name : 'Surprise line';
+  }
+
+  const moveLabel = (ply) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '…' : '.'} ${steps[ply].san}`;
+
+  const card = (tone, tag, title, body) =>
+    `<article class="chess-note ${tone}"><p class="chess-note-tag">${escapeHtml(tag)}</p><h3>${escapeHtml(title)}</h3>${body}</article>`;
+  const paragraphs = (list) => list.map((t) => `<p>${escapeHtml(t)}</p>`).join('');
+
+  function stepCard(ply) {
+    const step = steps[ply];
+    const byStudent = (ply % 2 === 0) === (opening.side === 'w');
+    const verdict = step.mistake ? VERDICTS.mistake : VERDICTS.book;
+    return card(byStudent || step.mistake ? verdict.tone : 'plain', byStudent ? verdict.label : step.mistake ? 'Opponent: a common mistake' : 'Opponent', moveLabel(ply), paragraphs([step.why]));
+  }
+
+  function renderCoach() {
+    let html = '';
+    if (viewPly !== null) {
+      html = stepCard(viewPly);
+    } else if (pending) {
+      const verdict = VERDICTS[pending.kind];
+      if (verdict) html = card(verdict.tone, verdict.label, pending.san, paragraphs(pending.text) + '<p class="chess-note-next">Press “Try again”, or tap the board.</p>');
+    } else if (hint) {
+      const san = targetSan();
+      const move = fromSan(current(), san);
+      if (hint === 1) {
+        const what = move.castle ? 'Think about the safety of the king.' : `Look at the ${PIECE_NAMES[Math.abs(move.piece)]} on ${sqName(move.from)}.`;
+        html = card('hint', 'Hint', what, paragraphs(['Which square is best for it?'].slice(move.castle ? 1 : 0)));
+      } else {
+        const { why, mistake } = nodeHere().moves.get(san);
+        const others = [...nodeHere().moves.keys()].filter((s) => s !== san);
+        const extra = others.length ? [`Also in this course: ${others.join(', ')}.`] : [];
+        html = card('hint', mistake ? 'The opponent often plays this mistake' : 'The move', san, paragraphs([why, ...extra]));
+      }
+    } else if (!steps.length) {
+      html = card('plain', 'The idea', opening.name, `${paragraphs([opening.idea])}<ul>${opening.plans.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`);
+    } else {
+      html = steps.length > 1 ? stepCard(steps.length - 2) + stepCard(steps.length - 1) : stepCard(0);
+      if (done) html += card('done', 'What now?', book.lines[target].name, paragraphs([book.lines[target].end]));
+    }
+    if (coachEl.innerHTML !== html) coachEl.innerHTML = html;
+  }
+
+  function renderMoves() {
+    const shown = viewPly ?? steps.length - 1;
+    movesEl.innerHTML = steps.map((s, i) =>
+      `${i % 2 ? '' : `<span class="chess-move-no">${i / 2 + 1}.</span>`}<button type="button" class="chess-move${i === shown ? ' active' : ''}" data-ply="${i}">${s.san}${s.mistake ? '?' : ''}</button>`,
+    ).join('') || '<span class="chess-moves-empty">The moves appear here. Tap a move to see its reason again.</span>';
+  }
+
+  // --- Board input ---
+  function buildBoard() {
+    boardEl.innerHTML = '<button type="button" class="chess-sq"></button>'.repeat(64);
+  }
+
+  function tapSquare(sq) {
+    focusSq = sq;
+    if (pending || viewPly !== null) {
+      if (!pending || pending.kind) takeBack();
+      return;
+    }
+    if (!canMove()) return;
+    const own = current().b[sq] * current().turn > 0;
+    if (own) {
+      selected = selected === sq ? -1 : sq;
+      render();
+    } else if (selected >= 0) {
+      tryMove(selected, sq);
+    }
+  }
+
+  on(boardEl, 'click', (e) => {
+    const cell = e.target.closest('.chess-sq');
+    if (!cell || ignoreClick) return;
+    tapSquare(Number(cell.dataset.sq));
+  });
+
+  on(boardEl, 'pointerdown', (e) => {
+    const cell = e.target.closest('.chess-sq.movable');
+    if (!cell || e.button !== 0 || !e.isPrimary) return;
+    drag = { from: Number(cell.dataset.sq), x: e.clientX, y: e.clientY, cell, ghost: null };
+    // Touch input captures the pointer. Release it, so that the drop target is correct.
+    if (cell.hasPointerCapture?.(e.pointerId)) cell.releasePointerCapture(e.pointerId);
+  });
+
+  on(document, 'pointermove', (e) => {
+    if (!drag || !e.isPrimary) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      selected = drag.from;
+      render();
+      drag.size = drag.cell.getBoundingClientRect().width;
+      drag.ghost = drag.cell.firstElementChild.cloneNode(true);
+      drag.ghost.classList.add('chess-ghost');
+      drag.ghost.style.width = drag.ghost.style.height = `${drag.size}px`;
+      root.append(drag.ghost);
+      drag.cell.classList.add('dragging');
+    }
+    drag.ghost.style.transform = `translate(${e.clientX - drag.size / 2}px, ${e.clientY - drag.size / 2}px)`;
+  });
+
+  function endDrag(e, drop) {
+    if (!drag || !e.isPrimary) return;
+    const { from, ghost, cell } = drag;
+    drag = null;
+    if (!ghost) return; // a normal tap: the click event handles it
+    ghost.remove();
+    cell.classList.remove('dragging');
+    ignoreClick = true;
+    setTimeout(() => { ignoreClick = false; }, 0);
+    const over = drop && document.elementFromPoint(e.clientX, e.clientY)?.closest('#chess-board .chess-sq');
+    if (over && Number(over.dataset.sq) !== from) {
+      focusSq = Number(over.dataset.sq);
+      tryMove(from, focusSq);
+    } else {
+      selected = -1;
+      render();
+    }
+  }
+  on(document, 'pointerup', (e) => endDrag(e, true));
+  on(document, 'pointercancel', (e) => endDrag(e, false));
+
+  on(boardEl, 'keydown', (e) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    const index = [...boardEl.children].indexOf(e.target.closest('.chess-sq'));
+    if (!step || index < 0) return;
+    e.preventDefault();
+    const col = Math.min(7, Math.max(0, (index % 8) + step[0]));
+    const row = Math.min(7, Math.max(0, Math.floor(index / 8) + step[1]));
+    focusSq = squareAt(col, row);
+    [...boardEl.children].forEach((c, i) => { c.tabIndex = i === row * 8 + col ? 0 : -1; });
+    boardEl.children[row * 8 + col].focus();
+  });
+
+  // --- Other controls ---
+  on(document, 'keydown', (e) => {
+    if (!opening || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const action = { h: hintBtn, u: undoBtn, n: restartBtn, f: $('#chess-flip') }[e.key.toLowerCase()];
+    if (!action) return;
+    e.preventDefault();
+    if (!e.repeat) action.click();
+  });
+
+  on(hintBtn, 'click', nextHint);
+  on(undoBtn, 'click', takeBack);
+  on(restartBtn, 'click', () => restart());
+  on($('#chess-flip'), 'click', () => {
+    flipped = !flipped;
+    render();
+  });
+  on($('#chess-back'), 'click', () => {
+    renderList();
+    save();
+    window.scrollTo(0, 0);
+  });
+  on(lineSelect, 'change', () => restart());
+  on(cardsEl, 'click', (e) => {
+    const el = e.target.closest('[data-opening]');
+    if (!el) return;
+    openOpening(el.dataset.opening);
+    window.scrollTo(0, 0);
+  });
+  on(movesEl, 'click', (e) => {
+    const el = e.target.closest('[data-ply]');
+    if (!el || (pending && !pending.kind)) return;
+    const ply = Number(el.dataset.ply);
+    pending = null;
+    selected = -1;
+    viewPly = ply === steps.length - 1 ? null : ply;
+    render();
+  });
+  for (const input of root.querySelectorAll('input[name="chess-filter"]')) {
+    on(input, 'change', () => {
+      saved.filter = input.value;
+      save();
+      renderList();
+    });
+  }
+  for (const input of root.querySelectorAll('input[name="chess-opponent"]')) {
+    on(input, 'change', () => {
+      saved.opponent = input.value;
+      hint = 0;
+      selected = -1;
+      save();
+      render();
+      scheduleReply();
+    });
+  }
+
+  // --- Init ---
+  if (!document.getElementById('chess-p')) root.insertAdjacentHTML('afterbegin', PIECE_SYMBOLS);
+  buildBoard();
+  const session = saved.session;
+  if (session && OPENINGS.some((o) => o.id === session.opening)) openOpening(session.opening, session.choice, session);
+  else renderList();
+
+  return () => {
+    clearTimeout(timer);
+    abort.abort();
+    drag?.ghost?.remove();
+  };
+}
