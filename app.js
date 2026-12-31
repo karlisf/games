@@ -99,6 +99,13 @@ window.addEventListener('appinstalled', () => {
 
 // --- Service worker ---
 if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+  // Reload once when a new version takes control. The first install does not need this.
+  let reloadOnUpdate = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloadOnUpdate) location.reload();
+    reloadOnUpdate = false;
+  });
+
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((err) => {
       console.warn('Service worker registration failed:', err);

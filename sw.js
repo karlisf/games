@@ -1,5 +1,5 @@
 /* Tic-Tac-Toe PWA service worker */
-const CACHE_NAME = 'games-v8';
+const CACHE_NAME = 'games-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,8 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    // 'reload' skips the HTTP cache, so that a new version never stores old files.
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
   );
   self.skipWaiting();
 });
@@ -51,34 +52,15 @@ self.addEventListener('fetch', (event) => {
   // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // For navigation requests, try network first, then cache, then fallback to index.html
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match('./index.html'))
-        )
-    );
-    return;
-  }
-
-  // For other assets: cache-first, then network
+  // Cache first for everything, also for the page itself. The page and its scripts then always
+  // come from the same version. A new version arrives as a whole when this file changes.
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(request.mode === 'navigate' ? './index.html' : request);
       if (cached) return cached;
-      return fetch(request).then((response) => {
-        // Cache successful same-origin responses
-        if (response && response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      });
+      const response = await fetch(request);
+      if (response.status === 200) await cache.put(request, response.clone());
+      return response;
     })
   );
 });

@@ -53,4 +53,4 @@ Then open `http://localhost:8000`. Any other static server works too.
 2. In the repo: **Settings → Pages → Build and deployment** → Source: **Deploy from a branch** → select your branch and `/ (root)` → Save.
 3. Your app will be available at `https://<username>.github.io/<repo>/`.
 
-All paths in the app are relative, so it works both at a domain root and under a repository subpath. To bump the offline cache after changes, increment `CACHE_NAME` in `sw.js`.
+All paths in the app are relative, so it works both at a domain root and under a repository subpath. After every change, increment `CACHE_NAME` in `sw.js` and add new files to `ASSETS`. Without this, browsers keep the old version. With it, an open app updates and reloads by itself.
