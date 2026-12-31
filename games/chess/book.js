@@ -82,3 +82,20 @@ export function buildBook(opening) {
   cache.set(opening.id, book);
   return book;
 }
+
+/** The shortest start of a line that no other line of the same opening has. */
+export function lineStart(opening, index) {
+  const all = buildBook(opening).lines.map((l) => l.sans);
+  const own = all[index];
+  let n = opening.start.split(' ').length;
+  while (n < own.length && all.some((other, i) => i !== index && own.slice(0, n).every((san, k) => san === other[k]))) n++;
+  return own.slice(0, n);
+}
+
+/** Lines of the other colour that go through the start position of this opening. */
+export function otherSide(opening) {
+  const start = toFen(opening.start.split(' ').reduce(applySan, startPosition()));
+  return OPENINGS.filter((o) => o.side !== opening.side)
+    .map((o) => ({ opening: o, lines: buildBook(o).lines.flatMap((l, i) => (l.keys.includes(start) ? [i] : [])) }))
+    .filter((r) => r.lines.length);
+}

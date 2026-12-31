@@ -19,7 +19,8 @@ Move a marble from the bottom of a slightly tilted vertical board up into the **
 
 ### Chess Openings
 An interactive opening trainer for players of about 600-1200 Elo. The full opening book is part of the app, so it works offline.
-- **14 openings, 70 lines.** White: Italian, London, Queen's Gambit, Vienna, Scotch, Ruy Lopez, Four Knights. Black against 1. e4: 1...e5, Caro-Kann, Scandinavian, French, Sicilian Dragon. Black against 1. d4: 1...d5, King's Indian.
+- **14 openings, 71 lines.** White: Italian, London, Queen's Gambit, Vienna, Scotch, Ruy Lopez, Four Knights. Black against 1. e4: 1...e5, Caro-Kann, Scandinavian, French, Sicilian Dragon. Black against 1. d4: 1...d5, King's Indian.
+- **Guide:** shows when to use each opening, which moves lead to which line, and the lines that train the same position with the other colour.
 - **Move pieces** with tap-tap, drag or keyboard. **Hint** first names the piece, then shows the move with its reason, then plays it for you.
 - **Opponent:** the computer plays the replies, or you play both sides.
 - **Reasons:** every book move has one, and so do many common mistakes. For all other moves, a small search looks for material loss, and opening principles explain the rest. It is not a full chess engine.

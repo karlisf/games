@@ -896,6 +896,55 @@ h1 {
   align-items: start;
 }
 
+/* Guide: which line is for which moves */
+.chess-cards.guide { grid-template-columns: minmax(0, 1fr); }
+
+.chess-guide { padding: 16px; }
+
+.chess-guide h3,
+.chess-guide h4 { margin: 0; }
+
+.chess-guide h4 {
+  padding: 8px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chess-guide-note {
+  margin: 4px 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.chess-guide details { border-top: 1px solid var(--line); }
+
+.chess-guide summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.chess-guide small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chess-guide details > :last-child { margin-bottom: 14px; }
+
+.chess-guide-line {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f8f5ef;
+  border: 1px solid #e6e1d9;
+  border-radius: 10px;
+}
+
 .chess-mini {
   display: block;
   width: 100%;
@@ -1205,7 +1254,8 @@ h1 {
 
 @media (hover: hover) and (pointer: fine) {
   .chess-card:hover { border-color: #c9c1b4; }
-  .chess-move:hover { background: #efeae2; }
+  .chess-move:hover,
+  .chess-guide-line:hover { background: #efeae2; }
 }
 
 @media (min-width: 680px) {

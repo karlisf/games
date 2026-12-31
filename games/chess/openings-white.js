@@ -6,6 +6,7 @@ export const WHITE_OPENINGS = [
     name: 'Italian Game',
     side: 'w',
     start: 'e4 e5 Nf3 Nc6 Bc4',
+    when: 'You play 1. e4 and Black answers 1...e5 and 2...Nc6.',
     idea: 'Develop fast and aim the bishop at f7, the weakest square near the black king.',
     plans: ['Castle short early.', 'Prepare d4 with the pawn move c3.', 'Watch for tactics on f7.'],
     lines: [
@@ -103,6 +104,7 @@ export const WHITE_OPENINGS = [
     name: 'London System',
     side: 'w',
     start: 'd4 d5 Bf4',
+    when: 'You play 1. d4. The setup works against almost every answer.',
     idea: 'Use one solid setup against almost everything: pawns on d4, e3 and c3, with the bishop on f4.',
     plans: ['Move the bishop to f4 before you play e3.', 'Put a knight on e5.', 'Attack the king with Bd3 and Qf3 or Qh5.'],
     lines: [
@@ -189,6 +191,7 @@ export const WHITE_OPENINGS = [
     name: "Queen's Gambit",
     side: 'w',
     start: 'd4 d5 c4',
+    when: 'You play 1. d4 and Black answers 1...d5.',
     idea: 'Offer the c-pawn to pull the black d-pawn away from the centre. You can win the pawn back.',
     plans: ['Put pressure on d5.', 'Win the c4 pawn back without panic.', 'Use the half-open c-file for a rook.'],
     lines: [
@@ -291,6 +294,7 @@ export const WHITE_OPENINGS = [
     name: 'Vienna Game',
     side: 'w',
     start: 'e4 e5 Nc3',
+    when: 'You play 1. e4 and Black answers 1...e5.',
     idea: 'Protect e4 first, then attack the centre with f4. Many opponents do not know this opening.',
     plans: ['Play f4 when the black knight is on f6.', 'Use the f-file after you castle.', 'Move the bishop to c4 if Black plays Nc6.'],
     lines: [
@@ -389,6 +393,7 @@ export const WHITE_OPENINGS = [
     name: 'Scotch Game',
     side: 'w',
     start: 'e4 e5 Nf3 Nc6 d4',
+    when: 'You play 1. e4 and Black answers 1...e5 and 2...Nc6.',
     idea: 'Open the centre at once. You get free pieces and clear plans.',
     plans: ['Keep a strong knight on d4.', 'Develop quickly in the open centre.', 'Castle before you attack.'],
     lines: [
@@ -473,6 +478,7 @@ export const WHITE_OPENINGS = [
     name: 'Ruy Lopez',
     side: 'w',
     start: 'e4 e5 Nf3 Nc6 Bb5',
+    when: 'You play 1. e4 and Black answers 1...e5 and 2...Nc6.',
     idea: 'Put pressure on the knight that protects e5. Build a strong centre step by step.',
     plans: ['Castle early.', 'Play Re1, c3 and then d4.', 'Keep the light-squared bishop.'],
     lines: [
@@ -542,6 +548,7 @@ export const WHITE_OPENINGS = [
     name: 'Four Knights Game',
     side: 'w',
     start: 'e4 e5 Nf3 Nc6 Nc3 Nf6',
+    when: 'You play 1. e4 and Black answers 1...e5, 2...Nc6 and 3...Nf6.',
     idea: 'Develop both knights first and keep a safe centre. The rules are simple and there are few early traps.',
     plans: ['Move the bishop to b5, or open the centre with d4.', 'Castle early.', 'Pin the knight on f6 with Bg5.'],
     lines: [

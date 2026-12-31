@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromFen, fromSan, legalMoves, play, startPosition } from '../games/chess/rules.js';
-import { OPENINGS, buildBook, applySan } from '../games/chess/book.js';
+import { OPENINGS, buildBook, applySan, lineStart, otherSide } from '../games/chess/book.js';
 import { judge } from '../games/chess/coach.js';
 
 const perft = (pos, depth) =>
@@ -69,4 +69,14 @@ test('coach finds mate, material loss and broken principles', () => {
   const later = judgeAfter('e4 e5', 'd3', 'Nf3', ['d3']);
   assert.equal(later.kind, 'ok');
   assert.match(later.text.join(' '), /but later/);
+});
+
+test('guide: every line has its own start, and both sides are linked', () => {
+  for (const o of OPENINGS) {
+    assert.ok(o.when, o.id);
+    const starts = o.lines.map((_, i) => lineStart(o, i).join(' '));
+    assert.equal(new Set(starts).size, starts.length, o.id);
+  }
+  const links = otherSide(OPENINGS.find((o) => o.id === 'four-knights'));
+  assert.deepEqual(links.map((r) => [r.opening.id, r.lines.length]), [['open-game', 4]]);
 });

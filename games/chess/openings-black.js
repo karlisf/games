@@ -7,6 +7,7 @@ export const BLACK_OPENINGS = [
     side: 'b',
     against: 'e4',
     start: 'e4 e5',
+    when: 'White plays 1. e4 and you want an equal share of the centre.',
     idea: 'Take your share of the centre. Learn a safe answer to every common attack of White.',
     plans: ['Protect e5 with Nc6.', 'Develop with Nf6 and castle quickly.', 'Play d5 when it is safe.'],
     lines: [
@@ -139,6 +140,24 @@ export const BLACK_OPENINGS = [
         bxc3 | White takes back.
         Qe7 | Protects the knight on f6 and makes d8 free for your other knight.
       `, end: 'You are solid. Your plan is Nd8 and Ne6. From e6 the knight attacks the bishop on g5 and controls d4.' },
+      { name: 'Against the Halloween Gambit', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6', moves: `
+        Nxe5? | White gives a knight for a pawn and wants to chase your knights with the centre pawns.
+        ? Bb4 | You do not take the free piece. White can save the knight and keeps the extra pawn.
+        Nxe5 | Take the knight. You are a piece ahead for one pawn.
+        d4 | White attacks your knight.
+        ?! Nc6 | You keep the piece, but White plays d5 and chases the knight again.
+        Ng6 | A safe square. White cannot attack the knight quickly with a centre pawn.
+        e5 | White attacks your other knight.
+        ? Nh5 | White plays Qxh5 and wins the knight.
+        Ng8 | Go home. It looks passive, but you keep the extra piece and have no weak points.
+        Bc4 | White develops and points at f7.
+        ? N8e7 | It blocks your bishop and your queen. White gets time for an attack on f7.
+        d5 | Give one pawn back. You close the diagonal to f7 and open your bishop on c8.
+        Bxd5 | White takes the pawn.
+        c6 | Attacks the bishop and controls d5.
+        Bb3 | White keeps the bishop on the diagonal to f7.
+        Be6 | Blocks the diagonal and offers a trade. Trades help you, because you have an extra piece.
+      `, end: 'You are a knight ahead for two pawns. Trade pieces, finish your development and castle. Do not try to win more pawns.' },
       { name: 'Four Knights: the fork trick', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6', moves: `
         Bc4 | A natural move that is common at this level. It allows a tactic.
         ~ Bc5 | A normal move, but you miss the fork trick.
@@ -202,6 +221,7 @@ export const BLACK_OPENINGS = [
     side: 'b',
     against: 'e4',
     start: 'e4 c6',
+    when: 'White plays 1. e4 and you want a solid game.',
     idea: 'Support d5 with the c-pawn. You get a solid position and a free light-squared bishop.',
     plans: ['Move the c8 bishop out before you play e6.', 'Attack the white centre with c5.', 'Keep a solid pawn structure.'],
     lines: [
@@ -316,6 +336,7 @@ export const BLACK_OPENINGS = [
     side: 'b',
     against: 'e4',
     start: 'e4 d5',
+    when: 'White plays 1. e4 and you want little theory.',
     idea: 'Attack e4 on move one. White has few choices, so you have little theory to learn.',
     plans: ['Put the queen on a5.', 'Make a retreat square with c6.', 'Move the bishop out before e6.'],
     lines: [
@@ -398,6 +419,7 @@ export const BLACK_OPENINGS = [
     side: 'b',
     against: 'e4',
     start: 'e4 e6',
+    when: 'White plays 1. e4 and you want a closed, solid game.',
     idea: 'Build a solid chain with e6 and d5. Then attack the white centre with c5.',
     plans: ['Play c5 to attack d4.', 'Put pressure on d4 with Nc6 and Qb6.', 'Find a good role for the c8 bishop.'],
     lines: [
@@ -506,6 +528,7 @@ export const BLACK_OPENINGS = [
     side: 'b',
     against: 'e4',
     start: 'e4 c5',
+    when: 'White plays 1. e4 and you want a sharp game.',
     idea: 'Fight for d4 with a side pawn. Put the bishop on g7, where it controls the long diagonal.',
     plans: ['Trade the c-pawn for the d-pawn.', 'Put the bishop on g7.', 'Use the c-file for your rooks.'],
     lines: [
@@ -608,6 +631,7 @@ export const BLACK_OPENINGS = [
     side: 'b',
     against: 'd4',
     start: 'd4 d5',
+    when: 'White plays 1. d4 and you want a solid game.',
     idea: 'Hold the d5 square. This is the classical and safe answer to 1.d4 and the London System.',
     plans: ['Support d5 with e6.', 'Castle early.', 'Free your game with the push c5.'],
     lines: [
@@ -696,6 +720,7 @@ export const BLACK_OPENINGS = [
     side: 'b',
     against: 'd4',
     start: 'd4 Nf6 c4 g6',
+    when: 'White plays 1. d4 and you want to attack later.',
     idea: 'Let White build a centre. Castle quickly and then attack it with e5 or c5.',
     plans: ['Use the same setup against almost everything.', 'Strike with e5.', 'If the centre closes, attack with f5.'],
     lines: [

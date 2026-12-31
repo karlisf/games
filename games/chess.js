@@ -1,5 +1,5 @@
 import { legalMoves, play, startPosition, toFen, toSan, fromSan, inCheck, parseSq, sqName, fileOf, rankOf, K } from './chess/rules.js';
-import { OPENINGS, buildBook, applySan } from './chess/book.js';
+import { OPENINGS, buildBook, applySan, lineStart, otherSide } from './chess/book.js';
 import { judge } from './chess/coach.js';
 import { PIECE_SYMBOLS, pieceSvg, miniBoard } from './chess/pieces.js';
 
@@ -18,6 +18,12 @@ const GROUPS = {
   e4: (o) => o.against === 'e4',
   d4: (o) => o.against === 'd4',
 };
+const GUIDE = 'guide';
+const GUIDE_SECTIONS = [
+  { group: 'white', title: 'You play White', note: 'The 1. e4 openings here need the answer 1...e5. There is no White course yet against 1...c5, 1...e6, 1...c6 or 1...d5. The London System avoids this problem.' },
+  { group: 'e4', title: 'You play Black against 1. e4', note: 'Choose one opening and learn it well. You do not need all of them.' },
+  { group: 'd4', title: 'You play Black against 1. d4', note: 'Choose one. Both have a line against the London System. There is no course yet against 1. c4 or 1. Nf3.' },
+];
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -67,7 +73,7 @@ export function mountChess(root) {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (!raw || typeof raw !== 'object') return base;
-      if (raw.filter in GROUPS) base.filter = raw.filter;
+      if (raw.filter in GROUPS || raw.filter === GUIDE) base.filter = raw.filter;
       if (raw.opponent === 'me') base.opponent = 'me';
       if (raw.progress && typeof raw.progress === 'object') base.progress = raw.progress;
       if (raw.session && Array.isArray(raw.session.moves)) base.session = raw.session;
@@ -280,6 +286,11 @@ export function mountChess(root) {
     listEl.hidden = false;
     trainerEl.hidden = true;
     for (const input of root.querySelectorAll('input[name="chess-filter"]')) input.checked = input.value === saved.filter;
+    cardsEl.classList.toggle('guide', saved.filter === GUIDE);
+    if (saved.filter === GUIDE) {
+      renderGuide();
+      return;
+    }
     cardsEl.innerHTML = OPENINGS.filter(GROUPS[saved.filter]).map((o) => {
       const learned = o.lines.filter((_, i) => progressOf(o, i).clean > 0).length;
       const pos = o.start.split(' ').reduce(applySan, startPosition());
@@ -288,11 +299,32 @@ export function mountChess(root) {
         <span class="chess-card-body">
           <strong>${escapeHtml(o.name)}</strong>
           <span class="chess-card-moves">${numbered(o.start.split(' '))}</span>
+          <span class="chess-card-when"><b>Use it when:</b> ${escapeHtml(o.when)}</span>
           <span class="chess-card-idea">${escapeHtml(o.idea)}</span>
           <span class="chess-card-progress${learned === o.lines.length ? ' full' : ''}">${learned} of ${o.lines.length} lines learned</span>
         </span>
       </button>`;
     }).join('');
+  }
+
+  const lineButton = (o, i, label, detail) =>
+    `<button type="button" class="chess-guide-line" data-opening="${o.id}" data-line="${i}"><span>${escapeHtml(label)}</span><small>${escapeHtml(detail)}</small></button>`;
+
+  function renderGuide() {
+    cardsEl.innerHTML = GUIDE_SECTIONS.map(({ group, title, note }) => `
+      <section class="panel chess-guide">
+        <h3>${title}</h3>
+        <p class="chess-guide-note">${note}</p>
+        ${OPENINGS.filter(GROUPS[group]).map((o) => {
+          const others = otherSide(o).flatMap((r) => r.lines.map((i) => lineButton(r.opening, i, r.opening.lines[i].name, r.opening.name))).join('');
+          return `<details>
+            <summary><strong>${escapeHtml(o.name)}</strong> <span class="chess-card-moves">${numbered(o.start.split(' '))}</span><small>${escapeHtml(o.when)}</small></summary>
+            <h4>Which line for which moves</h4>
+            ${o.lines.map((l, i) => lineButton(o, i, numbered(lineStart(o, i)), l.name)).join('')}
+            ${others ? `<h4>Train the same position as ${o.side === 'w' ? 'Black' : 'White'}</h4>${others}` : ''}
+          </details>`;
+        }).join('')}
+      </section>`).join('');
   }
 
   const numbered = (sans) => sans.map((s, i) => (i % 2 ? s : `${i / 2 + 1}. ${s}`)).join(' ');
@@ -431,7 +463,7 @@ export function mountChess(root) {
         html = card('hint', mistake ? 'The opponent often plays this mistake' : 'The move', san, paragraphs([why, ...extra]));
       }
     } else if (!steps.length) {
-      html = card('plain', 'The idea', opening.name, `${paragraphs([opening.idea])}<ul>${opening.plans.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`);
+      html = card('plain', 'The idea', opening.name, `${paragraphs([opening.idea, `Use it when: ${opening.when}`, ...(lineSelect.value === 'auto' ? [] : [`This line starts: ${numbered(lineStart(opening, target))}`])])}<ul>${opening.plans.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`);
     } else {
       html = steps.length > 1 ? stepCard(steps.length - 2) + stepCard(steps.length - 1) : stepCard(0);
       if (done) html += card('done', 'What now?', book.lines[target].name, paragraphs([book.lines[target].end]));
@@ -556,7 +588,7 @@ export function mountChess(root) {
   on(cardsEl, 'click', (e) => {
     const el = e.target.closest('[data-opening]');
     if (!el) return;
-    openOpening(el.dataset.opening);
+    openOpening(el.dataset.opening, el.dataset.line ?? 'auto');
     window.scrollTo(0, 0);
   });
   on(movesEl, 'click', (e) => {
