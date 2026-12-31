@@ -536,4 +536,106 @@ export const WHITE_OPENINGS = [
       `, end: 'You have more space and free pieces. Black is solid but passive. Trade on c6 only if it helps you.' },
     ],
   },
+
+  {
+    id: 'four-knights',
+    name: 'Four Knights Game',
+    side: 'w',
+    start: 'e4 e5 Nf3 Nc6 Nc3 Nf6',
+    idea: 'Develop both knights first and keep a safe centre. The rules are simple and there are few early traps.',
+    plans: ['Move the bishop to b5, or open the centre with d4.', 'Castle early.', 'Pin the knight on f6 with Bg5.'],
+    lines: [
+      { name: 'Spanish: Black copies with Bb4', moves: `
+        e4 | Takes the centre and opens lines for the queen and the bishop.
+        e5 | Black takes an equal share of the centre.
+        Nf3 | Develops and attacks e5.
+        Nc6 | Protects e5.
+        ~ Bc4 | This is the Italian Game. It is a good opening, but a different one.
+        ~ Bb5 | This is the Ruy Lopez. It is a good opening, but a different one.
+        ~ d4 | This is the Scotch Game. It is a good opening, but a different one.
+        Nc3 | Develops the second knight and protects e4.
+        Nf6 | Now all four knights are out. Black attacks e4, but your knight protects it.
+        ? Nxe5 | The Halloween Gambit. Black plays Nxe5 and is a knight ahead. Your centre pawns do not give enough for it.
+        ?! Bc4 | It looks natural, but it allows the fork trick. Black plays Nxe4, and after Nxe4 the pawn move d5 attacks your bishop and your knight.
+        ~ d3 | Solid, but passive. It gives Black an easy game.
+        Bb5 | The Spanish Four Knights. You put pressure on the knight that protects e5.
+        Bb4 | Black copies your move and puts pressure on your knight.
+        ~ d3 | It protects e4 and is solid. Castle first, because your king needs safety.
+        O-O | King safety first. The pin on your knight also ends.
+        O-O | Black copies again.
+        ~ Bxc6 | A solid alternative. Black takes back with the d-pawn and gets the bishop pair.
+        d3 | Protects e4 and opens the diagonal of the bishop on c1.
+        d6 | Black does the same.
+        Bg5 | Pins the knight on f6. Now Nd5 is a threat, because it attacks the pinned knight again.
+        Bxc3 | Black removes the knight, so that it cannot go to d5.
+        bxc3 | You take toward the centre. The c3 pawn supports d4, and you have the bishop pair.
+        Qe7 | Black protects the knight and makes d8 free for the other knight.
+        Re1 | Supports e4 and prepares d4.
+      `, end: 'You have the bishop pair and a strong centre. Next: d4. Black often plays Nd8 and Ne6 to attack your bishop on g5.' },
+      { name: 'Rubinstein: 4...Nd4', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5', moves: `
+        Nd4 | Black attacks your bishop and offers the e5 pawn. This is a strong idea.
+        ~ Ba4 | A main move, but Black gets active play with Bc5. The trade is simpler.
+        ?! Nxe5 | Black plays Qe7 and wins the pawn back with active pieces.
+        Nxd4 | The simple answer. You trade the piece that Black moved twice.
+        exd4 | Black takes back and attacks your knight.
+        e5 | A counterattack. You attack the knight on f6 and do not move your own knight.
+        dxc3 | Black takes the knight.
+        exf6 | You take a knight too. The material stays equal.
+        Qxf6 | The safe way for Black.
+        dxc3 | You take the pawn and open the bishop on c1.
+        Qe5+ | Black gives a check to trade queens.
+        ~ Be2 | It keeps the queens, but the bishop gets a passive square.
+        Qe2 | Blocks the check and offers a trade.
+      `, end: 'The position is equal and safe. After the queen trade, take with the king or the bishop, play Be3 and castle long if you can.' },
+      { name: 'Black plays 4...Bc5', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5', moves: `
+        Bc5 | A natural move, but the bishop can become a target of the push d4.
+        ~ Nxe5 | The same trick one move early. It is good, but castle first to keep your king safe.
+        O-O | King safety first. Now you threaten a tactic on e5.
+        O-O | Black castles and does not see the threat.
+        ~ d3 | It is solid, but you miss the tactic on e5.
+        Nxe5 | The centre trick. You give the knight and win a piece back with a pawn fork.
+        Nxe5 | Black takes the knight.
+        d4 | The fork. The pawn attacks the bishop and the knight at the same time.
+        Bd6 | Black protects the knight.
+        ~ dxe5 | It wins the piece back at once, but Bxe5 gives Black easy play. The push f4 gains more space.
+        f4 | Better than taking at once. The pawns push the black pieces back.
+        Nc6 | The knight goes back.
+        e5 | The next fork. You attack the bishop and the knight on f6, so you win a piece back.
+      `, end: 'You get the piece back and have a strong centre with more space. Do not hurry: take the piece and develop your bishop on c1.' },
+      { name: 'Black plays 4...a6', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5', moves: `
+        a6 | Black plays as in the Ruy Lopez. But here e4 already has protection, so you can win the e5 pawn for a moment.
+        ~ Ba4 | Playable. But you miss the chance to put Black under pressure.
+        Bxc6 | Removes the knight that protects e5.
+        dxc6 | Black takes back and opens the queen.
+        ~ d3 | Safe, but Black has the bishop pair and no problems.
+        Nxe5 | Takes the pawn. In the Ruy Lopez, Qd4 then attacks e5 and e4. Here your knight on c3 protects e4.
+        Nxe4 | The best answer. Black gives a knight to win a piece back with the queen.
+        Nxe4 | You take the knight.
+        Qd4 | The queen attacks both of your knights.
+        O-O | You give one knight back and castle. The black king is still on the open e-file.
+        Qxe5 | Black takes a knight. The material is equal.
+        d4 | Attacks the queen and opens the bishop on c1. You develop with gain of time.
+      `, end: 'You are ahead in development and Black must be careful on the e-file. Next: Re1, then Bg5 or Bf4.' },
+      { name: 'Scotch Four Knights: 4.d4', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6', moves: `
+        d4 | Opens the centre. This is the active choice, if you do not want the slow Bb5.
+        exd4 | Black takes.
+        ~ Nd5 | The Belgrade Gambit. It is tricky, but you give a pawn for a while.
+        Nxd4 | You have a strong knight in the centre.
+        Bb4 | Pins the knight on c3, so e4 is attacked.
+        ? Bd3 | The knight on d4 loses its protector. Black takes it with Nxd4.
+        Nxc6 | Trades the attacked knight. Now you have time to protect e4.
+        bxc6 | Black takes toward the centre.
+        Bd3 | Protects e4 and prepares to castle.
+        d5 | Black strikes in the centre.
+        ?! e5 | The pawn goes too far. Black plays Ng4 and attacks it.
+        exd5 | Opens the centre.
+        cxd5 | Black takes back.
+        O-O | The king is safe and the pin on c3 is less dangerous.
+        O-O | Black castles.
+        Bg5 | Pins the knight and puts pressure on d5.
+        c6 | Black protects d5.
+        Qf3 | Attacks the pinned knight again and brings the queen near the black king.
+      `, end: 'The position is open and equal, but you have active pieces. Next: Rae1 or Rad1, and use the pin on f6.' },
+    ],
+  },
 ];

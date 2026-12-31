@@ -119,6 +119,60 @@ export const BLACK_OPENINGS = [
         exd5 | White takes.
         cxd5 | You take back and have a healthy centre.
       `, end: 'You are equal and your pieces are active. Castle and play Bg4, Re8 or c6.' },
+      { name: 'Against the Four Knights: Bb5', from: 'e4 e5 Nf3 Nc6', moves: `
+        Nc3 | White develops and protects e4.
+        ~ Bb4 | Playable. It leads to a Three Knights Game.
+        ?! Bc5 | White can play Nxe5, and after Nxe5 the push d4 attacks your bishop and your knight.
+        Nf6 | The Four Knights. You develop and attack e4.
+        Bb5 | White puts pressure on the knight that protects e5.
+        ~ Nd4 | The Rubinstein. It is very good, but it is sharper than Bb4.
+        ~ d6 | Solid, but your knight on c6 is pinned.
+        ~ Bc5 | Playable, but you must know the trick Nxe5 with d4.
+        Bb4 | You do the same to White. It is simple and safe.
+        O-O | White castles.
+        O-O | You castle too.
+        d3 | White protects e4.
+        d6 | Protects e5 and opens your bishop on c8.
+        Bg5 | White pins your knight. Now Nd5 is a threat.
+        ?! Bg4 | Do not copy any longer. White plays Nd5 first and gets the attack.
+        Bxc3 | Remove the knight before it jumps to d5.
+        bxc3 | White takes back.
+        Qe7 | Protects the knight on f6 and makes d8 free for your other knight.
+      `, end: 'You are solid. Your plan is Nd8 and Ne6. From e6 the knight attacks the bishop on g5 and controls d4.' },
+      { name: 'Four Knights: the fork trick', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6', moves: `
+        Bc4 | A natural move that is common at this level. It allows a tactic.
+        ~ Bc5 | A normal move, but you miss the fork trick.
+        ~ Bb4 | A normal move, but you miss the fork trick.
+        Nxe4 | The fork trick. You give the knight for a moment, because d5 will attack two pieces.
+        Nxe4 | White takes the knight.
+        d5 | The fork. The pawn attacks the bishop and the knight, so you win a piece back.
+        Bd3 | White saves the bishop and protects the knight.
+        ?! f5 | It gives White time to save the knight. Take it now.
+        dxe4 | You take the piece back.
+        Bxe4 | White takes the pawn. The material is equal.
+        Bd6 | Protects e5 and prepares to castle.
+        d4 | White opens the centre.
+        ~ exd4 | It is playable, but White can take on c6 with check and damage your pawns.
+        Nxd4 | You trade a pair of knights and avoid doubled pawns.
+        Nxd4 | White takes back.
+        exd4 | You take the knight.
+        Qxd4 | White takes the pawn. The material is equal again.
+        O-O | Your king is safe. If White takes on h7, your king takes the bishop.
+      `, end: 'You are equal, with easy development and the bishop pair ready. Next: Qe7 or Re8 against the bishop on e4.' },
+      { name: 'Against the Scotch Four Knights', from: 'e4 e5 Nf3 Nc6 Nc3 Nf6', moves: `
+        d4 | White opens the centre.
+        ?! d6 | Too passive. White can take on e5 or push d5 and gains space.
+        ~ Bb4 | Playable, but White can take on e5. Take on d4 first.
+        exd4 | Take. This is the simple way to keep the balance.
+        Nxd4 | White takes back. You have the same position as in the Scotch Game.
+        Bb4 | Pins the knight and attacks e4 again.
+        Nxc6 | White must trade, because e4 is in danger.
+        bxc6 | Takes toward the centre. The c6 pawn supports d5.
+        Bd3 | White protects e4.
+        d5 | The freeing move. You strike in the centre.
+        exd5 | White takes.
+        cxd5 | You take back and have a healthy centre.
+      `, end: 'You are equal and your pieces are active. Castle, protect d5 with c6 if necessary, and use the open b-file and e-file.' },
       { name: "Against the King's Gambit", from: 'e4 e5', moves: `
         f4 | White offers a pawn to open the f-file.
         ? f6 | It weakens your king and does not develop.
