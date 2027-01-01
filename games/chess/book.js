@@ -92,6 +92,25 @@ export function lineStart(opening, index) {
   return own.slice(0, n);
 }
 
+/** The number of first moves that a line shares with the other lines that pass the filter. */
+export function sharedStart({ lines }, index, filter) {
+  const own = lines[index].sans;
+  let best = 0;
+  lines.forEach(({ sans }, i) => {
+    if (i === index || !filter(i)) return;
+    let n = 0;
+    while (n < own.length && own[n] === sans[n]) n++;
+    best = Math.max(best, n);
+  });
+  return best;
+}
+
+/** The first line after `from` that is not learned. When there is none, the line after `from`. */
+export function nextLine(count, from, isLearned) {
+  const order = Array.from({ length: from < 0 ? count : count - 1 }, (_, k) => (from + 1 + k) % count);
+  return order.find((i) => !isLearned(i)) ?? order[0];
+}
+
 /** Lines of the other colour that go through the start position of this opening. */
 export function otherSide(opening) {
   const start = toFen(opening.start.split(' ').reduce(applySan, startPosition()));

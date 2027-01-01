@@ -1,5 +1,5 @@
 /* Tic-Tac-Toe PWA service worker */
-const CACHE_NAME = 'games-v9';
+const CACHE_NAME = 'games-v10';
 const ASSETS = [
   './',
   './index.html',

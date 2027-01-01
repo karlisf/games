@@ -1,5 +1,5 @@
 import { legalMoves, play, startPosition, toFen, toSan, fromSan, inCheck, parseSq, sqName, fileOf, rankOf, K } from './chess/rules.js';
-import { OPENINGS, buildBook, applySan, lineStart, otherSide } from './chess/book.js';
+import { OPENINGS, buildBook, applySan, lineStart, nextLine, otherSide, sharedStart } from './chess/book.js';
 import { judge } from './chess/coach.js';
 import { PIECE_SYMBOLS, pieceSvg, miniBoard } from './chess/pieces.js';
 
@@ -12,6 +12,13 @@ const VERDICTS = {
   bad: { label: 'Mistake', tone: 'bad' },
   weak: { label: 'Weaker move', tone: 'warn' },
   ok: { label: 'Playable, but not in this course', tone: 'warn' },
+  other: { label: 'Good move, but from another line', tone: 'warn' },
+};
+// Progress of one line
+const STATES = {
+  new: { mark: '○', label: 'Not finished yet' },
+  help: { mark: '•', label: 'Finished with mistakes or help' },
+  learned: { mark: '✓', label: 'Learned: finished without mistakes' },
 };
 const GROUPS = {
   white: (o) => o.side === 'w',
@@ -38,7 +45,8 @@ export function mountChess(root) {
   const lineNoteEl = $('#chess-line-note');
   const coachEl = $('#chess-coach');
   const movesEl = $('#chess-moves');
-  const lineSelect = $('#chess-line');
+  const linesEl = $('#chess-lines');
+  const linesSummaryEl = $('#chess-lines-summary');
   const hintBtn = $('#chess-hint');
   const undoBtn = $('#chess-undo');
   const restartBtn = $('#chess-restart');
@@ -53,7 +61,9 @@ export function mountChess(root) {
   // Current training session
   let opening = null;
   let book = null;
-  let target = 0; // index of the line that the computer and the hints follow
+  let target = 0; // index of the line in training
+  let startPly = 0; // the trainer played the moves before this one, because the user knows them
+  let guided = false; // shows every move of the user
   let steps = []; // [{ san, move, why, mistake }]
   let positions = [startPosition()];
   let pending = null; // a move that the book does not have: { san, move, kind, text, reply }
@@ -85,7 +95,7 @@ export function mountChess(root) {
 
   function save() {
     saved.session = opening && {
-      opening: opening.id, choice: lineSelect.value, target, clean, moves: steps.map((s) => s.san),
+      opening: opening.id, target, startPly, guided, clean, moves: steps.map((s) => s.san),
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
@@ -101,13 +111,10 @@ export function mountChess(root) {
     return { done: Number(p?.done) || 0, clean: Number(p?.clean) || 0 };
   };
 
-  function leastPractised(indexes) {
-    const rank = (i) => {
-      const p = progressOf(opening, i);
-      return p.clean * 1000 + p.done + Math.random() * 0.9;
-    };
-    return [...indexes].map((i) => [rank(i), i]).sort((a, b) => a[0] - b[0])[0][1];
-  }
+  const isLearned = (o, i) => progressOf(o, i).clean > 0;
+  const stateOf = (o, i) => STATES[isLearned(o, i) ? 'learned' : progressOf(o, i).done ? 'help' : 'new'];
+  const learnedCount = (o) => o.lines.filter((_, i) => isLearned(o, i)).length;
+  const followingLine = (from) => nextLine(opening.lines.length, from, (i) => isLearned(opening, i));
 
   // --- Session helpers ---
   const current = () => positions[positions.length - 1];
@@ -121,43 +128,72 @@ export function mountChess(root) {
     return line.sans[line.keys.indexOf(toFen(current()))];
   }
 
-  function openOpening(id, choice = 'auto', session = null) {
+  /** True when the move stays on the line in training. Another move order is permitted. */
+  const staysOnLine = (san) => book.lines[target].keys.includes(toFen(applySan(current(), san)));
+
+  function openOpening(id, line = null, session = null) {
     opening = OPENINGS.find((o) => o.id === id);
     book = buildBook(opening);
     flipped = opening.side === 'b';
     titleEl.textContent = opening.name;
-    renderLineOptions();
-    lineSelect.value = choice;
-    if (lineSelect.selectedIndex < 0) lineSelect.value = 'auto';
     listEl.hidden = true;
     trainerEl.hidden = false;
-    restart(session);
+    if (session && book.lines[session.target]) resume(session);
+    else startLine(book.lines[line] ? line : followingLine(-1));
   }
 
-  function restart(session = null) {
+  /** Starts a line. Skips the first moves when the user knows them from a learned line. */
+  function startLine(index, { fromMoveOne = false, guide = false } = {}) {
+    reset(index);
+    guided = guide;
+    if (!fromMoveOne && !isLearned(opening, index)) {
+      startPly = sharedStart(book, index, (i) => isLearned(opening, i));
+      for (const san of book.lines[index].sans.slice(0, startPly)) push(san);
+    }
+    begin();
+  }
+
+  function resume(session) {
+    reset(session.target);
+    guided = session.guided === true;
+    clean = session.clean !== false;
+    for (const san of session.moves) {
+      if (!nodeHere()?.moves.has(san) || !staysOnLine(san)) break; // the book changed since the last visit
+      push(san);
+    }
+    startPly = Math.min(Number(session.startPly) || 0, steps.length);
+    done = atEnd();
+    begin();
+  }
+
+  function reset(index) {
     clearTimeout(timer);
+    target = index;
     steps = [];
     positions = [startPosition()];
+    startPly = 0;
+    guided = false;
     pending = null;
-    hint = 0;
     clean = true;
     done = false;
     selected = -1;
     viewPly = null;
-    target = lineSelect.value === 'auto' ? leastPractised(book.lines.keys()) : Number(lineSelect.value);
-    if (session) {
-      if (book.lines[session.target]) target = session.target;
-      clean = session.clean !== false;
-      for (const san of session.moves) {
-        if (!nodeHere()?.moves.has(san)) break; // the book changed since the last visit
-        push(san);
-      }
-      done = toFen(current()) === book.lines[target].keys.at(-1);
-    }
     focusSq = parseSq(opening.side === 'w' ? 'e2' : 'e7');
+  }
+
+  function begin() {
+    resetHint();
     save();
     render();
     scheduleReply();
+  }
+
+  const atEnd = () => toFen(current()) === book.lines[target].keys.at(-1);
+
+  /** A guided run shows each move of the user at once. Such a run does not count as learned. */
+  function resetHint() {
+    hint = guided && !done && isStudentTurn() ? 2 : 0;
+    if (hint) clean = false;
   }
 
   function push(san) {
@@ -166,24 +202,18 @@ export function mountChess(root) {
     const move = fromSan(pos, san);
     steps.push({ san, move, why, mistake });
     positions.push(play(pos, move));
-    const key = toFen(current());
-    if (!book.lines[target].keys.includes(key)) target = leastPractised(book.nodes.get(key).lines);
   }
 
   function commit(san) {
     push(san);
-    hint = 0;
     selected = -1;
     viewPly = null;
-    if (toFen(current()) === book.lines[target].keys.at(-1)) {
+    if (atEnd()) {
       done = true;
       const p = progressOf(opening, target);
       saved.progress[progressKey(opening, target)] = { done: p.done + 1, clean: p.clean + (clean ? 1 : 0) };
-      renderLineOptions();
     }
-    save();
-    render();
-    scheduleReply();
+    begin();
   }
 
   function scheduleReply() {
@@ -203,7 +233,19 @@ export function mountChess(root) {
     const san = toSan(current(), move);
     const node = nodeHere();
     if (node.moves.has(san)) {
-      commit(san);
+      if (staysOnLine(san)) {
+        commit(san);
+        return;
+      }
+      const key = toFen(applySan(current(), san));
+      const names = book.lines.filter((l) => l.keys.includes(key)).map((l) => l.name);
+      hint = 0;
+      pending = { san, move, kind: 'other', reply: null, text: [
+        node.moves.get(san).why,
+        `This move belongs to: ${names.join('; ')}.`,
+        `You train “${book.lines[target].name}” now. Find the move for this line. This does not count as a mistake.`,
+      ] };
+      finishJudgement();
       return;
     }
 
@@ -223,7 +265,7 @@ export function mountChess(root) {
   }
 
   function finishJudgement() {
-    if (isStudentTurn() && pending.kind !== 'ok') clean = false;
+    if (isStudentTurn() && !['ok', 'other'].includes(pending.kind)) clean = false;
     save();
     render();
   }
@@ -244,6 +286,7 @@ export function mountChess(root) {
     selected = -1;
     if (pending) {
       pending = null;
+      resetHint();
     } else if (viewPly !== null) {
       viewPly = null;
     } else if (canTakeBack()) {
@@ -252,7 +295,8 @@ export function mountChess(root) {
         positions.pop();
       } while (saved.opponent === 'cpu' && !isStudentTurn());
       done = false;
-      hint = 0;
+      startPly = Math.min(startPly, steps.length);
+      resetHint();
       save();
     }
     render();
@@ -263,8 +307,7 @@ export function mountChess(root) {
 
   function nextHint() {
     if (done) {
-      lineSelect.value = 'auto';
-      restart();
+      startLine(followingLine(target));
       return;
     }
     if (!canMove()) return;
@@ -292,7 +335,8 @@ export function mountChess(root) {
       return;
     }
     cardsEl.innerHTML = OPENINGS.filter(GROUPS[saved.filter]).map((o) => {
-      const learned = o.lines.filter((_, i) => progressOf(o, i).clean > 0).length;
+      const learned = learnedCount(o);
+      const withHelp = o.lines.filter((_, i) => stateOf(o, i) === STATES.help).length;
       const pos = o.start.split(' ').reduce(applySan, startPosition());
       return `<button class="chess-card panel" type="button" data-opening="${o.id}">
         ${miniBoard(pos, o.side === 'b')}
@@ -301,14 +345,14 @@ export function mountChess(root) {
           <span class="chess-card-moves">${numbered(o.start.split(' '))}</span>
           <span class="chess-card-when"><b>Use it when:</b> ${escapeHtml(o.when)}</span>
           <span class="chess-card-idea">${escapeHtml(o.idea)}</span>
-          <span class="chess-card-progress${learned === o.lines.length ? ' full' : ''}">${learned} of ${o.lines.length} lines learned</span>
+          <span class="chess-card-progress${learned === o.lines.length ? ' full' : ''}">${learned} of ${o.lines.length} lines learned${withHelp ? ` · ${withHelp} finished with mistakes or help` : ''}</span>
         </span>
       </button>`;
     }).join('');
   }
 
   const lineButton = (o, i, label, detail) =>
-    `<button type="button" class="chess-guide-line" data-opening="${o.id}" data-line="${i}"><span>${escapeHtml(label)}</span><small>${escapeHtml(detail)}</small></button>`;
+    `<button type="button" class="chess-guide-line" data-opening="${o.id}" data-line="${i}"><span>${stateOf(o, i).mark} ${escapeHtml(label)}</span><small>${escapeHtml(detail)}</small></button>`;
 
   function renderGuide() {
     cardsEl.innerHTML = GUIDE_SECTIONS.map(({ group, title, note }) => `
@@ -330,13 +374,15 @@ export function mountChess(root) {
   const numbered = (sans) => sans.map((s, i) => (i % 2 ? s : `${i / 2 + 1}. ${s}`)).join(' ');
 
   // --- Rendering: trainer ---
-  function renderLineOptions() {
-    const value = lineSelect.value;
-    lineSelect.innerHTML = '<option value="auto">Surprise me (least practised first)</option>' + opening.lines.map((l, i) => {
-      const p = progressOf(opening, i);
-      return `<option value="${i}">${p.clean ? '✓ ' : p.done ? '• ' : ''}${escapeHtml(l.name)}</option>`;
+  function renderLines() {
+    linesSummaryEl.textContent = `${learnedCount(opening)} of ${opening.lines.length} learned`;
+    const html = opening.lines.map((l, i) => {
+      const state = stateOf(opening, i);
+      const now = i === target;
+      return `<button type="button" class="chess-guide-line${now ? ' active' : ''}" data-line="${i}"${now ? ' aria-current="true"' : ''}>
+        <span><span aria-hidden="true">${state.mark}</span> ${i + 1}. ${escapeHtml(l.name)}</span><small>${state.label}${now ? ' · On the board now' : ''}</small></button>`;
     }).join('');
-    lineSelect.value = value;
+    if (linesEl.dataset.html !== html) linesEl.innerHTML = linesEl.dataset.html = html;
   }
 
   function render() {
@@ -345,13 +391,15 @@ export function mountChess(root) {
     renderStatus();
     renderCoach();
     renderMoves();
+    renderLines();
     for (const input of root.querySelectorAll('input[name="chess-opponent"]')) input.checked = input.value === saved.opponent;
 
     hintBtn.textContent = done ? 'Next line' : ['Hint', 'Show the move', 'Play it for me'][hint];
     hintBtn.disabled = !done && !canMove();
-    undoBtn.textContent = pending ? 'Try again' : viewPly !== null ? 'Back to now' : 'Take back';
+    const canRepeat = done && viewPly === null;
+    undoBtn.textContent = canRepeat ? 'Repeat line' : pending ? 'Try again' : viewPly !== null ? 'Back to now' : 'Take back';
     undoBtn.disabled = pending ? !pending.kind : viewPly === null && !canTakeBack();
-    const undoIsMain = Boolean(pending) || viewPly !== null;
+    const undoIsMain = Boolean(pending) || viewPly !== null || (canRepeat && !clean);
     undoBtn.classList.toggle('btn-primary', undoIsMain);
     undoBtn.classList.toggle('btn-secondary', !undoIsMain);
     hintBtn.classList.toggle('btn-primary', !undoIsMain);
@@ -423,11 +471,11 @@ export function mountChess(root) {
     let text;
     if (viewPly !== null) text = `Position after ${moveLabel(viewPly)}`;
     else if (pending) text = pending.kind ? `${pending.san}: ${VERDICTS[pending.kind].label.toLowerCase()}` : 'Checking your move…';
-    else if (done) text = clean ? 'Line complete, no mistakes!' : 'Line complete';
+    else if (done) text = clean ? 'Line learned, no mistakes!' : guided ? 'Line complete. Now play it from memory.' : 'Line complete, with mistakes or help';
     else if (!isStudentTurn()) text = saved.opponent === 'me' ? `Play the move of ${side}` : `${side} moves…`;
     else text = `Your move (${side})`;
     statusEl.textContent = text;
-    lineNoteEl.textContent = done || lineSelect.value !== 'auto' ? book.lines[target].name : 'Surprise line';
+    lineNoteEl.textContent = `Line ${target + 1} of ${book.lines.length}: ${book.lines[target].name}`;
   }
 
   const moveLabel = (ply) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '…' : '.'} ${steps[ply].san}`;
@@ -443,8 +491,41 @@ export function mountChess(root) {
     return card(byStudent || step.mistake ? verdict.tone : 'plain', byStudent ? verdict.label : step.mistake ? 'Opponent: a common mistake' : 'Opponent', moveLabel(ply), paragraphs([step.why]));
   }
 
+  /** Says what to do in this line. Stays visible until the first move of the user. */
+  function goalCard() {
+    const line = book.lines[target];
+    const mine = line.sans.slice(steps.length).filter((_, i) => ((steps.length + i) % 2 === 0) === (opening.side === 'w')).length;
+    const [me, other] = opening.side === 'w' ? ['White', 'Black'] : ['Black', 'White'];
+    const text = [
+      `The line starts: ${numbered(lineStart(opening, target))}`,
+      ...(startPly ? ['You know the first moves from a line that you learned. They are on the board. Continue from here.'] : []),
+      `Find the next ${mine} ${mine === 1 ? 'move' : 'moves'} for ${me}. ${saved.opponent === 'me' ? `You also play the moves of ${other}.` : `The computer plays ${other}.`}`,
+      `The result: ${line.end}`,
+      guided ? 'The arrow shows each move. Play the line from memory after this.' : 'You learn the line when you finish it without a mistake and without “Show the move”.',
+    ];
+    const button = guided ? '' : '<button type="button" class="btn btn-secondary chess-note-btn" data-action="guide">New to this line? Show me the moves</button>';
+    return card('plain', `Your goal · ${stateOf(opening, target).label}`, line.name, paragraphs(text) + button);
+  }
+
+  const ideaCard = () => card('plain', 'The idea', opening.name, `${paragraphs([opening.idea, `Use it when: ${opening.when}`])}<ul>${opening.plans.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`);
+
+  function doneCard() {
+    const count = learnedCount(opening);
+    const total = opening.lines.length;
+    const next = followingLine(target);
+    const text = [
+      book.lines[target].end,
+      clean ? 'You learned this line.' : 'This line is not learned in this run. Repeat it without mistakes and without help.',
+      count === total ? `You learned all ${total} lines of this opening.` : `${count} of ${total} lines learned.`,
+      `Next line: ${book.lines[next].name}.`,
+    ];
+    return card('done', 'What now?', book.lines[target].name, paragraphs(text));
+  }
+
   function renderCoach() {
     let html = '';
+    const studentPlayed = steps.length - startPly > (opening.side === (startPly % 2 ? 'b' : 'w') ? 0 : 1);
+    const intro = studentPlayed ? '' : goalCard();
     if (viewPly !== null) {
       html = stepCard(viewPly);
     } else if (pending) {
@@ -455,18 +536,18 @@ export function mountChess(root) {
       const move = fromSan(current(), san);
       if (hint === 1) {
         const what = move.castle ? 'Think about the safety of the king.' : `Look at the ${PIECE_NAMES[Math.abs(move.piece)]} on ${sqName(move.from)}.`;
-        html = card('hint', 'Hint', what, paragraphs(['Which square is best for it?'].slice(move.castle ? 1 : 0)));
+        html = intro + card('hint', 'Hint', what, paragraphs(['Which square is best for it?'].slice(move.castle ? 1 : 0)));
       } else {
         const { why, mistake } = nodeHere().moves.get(san);
         const others = [...nodeHere().moves.keys()].filter((s) => s !== san);
         const extra = others.length ? [`Also in this course: ${others.join(', ')}.`] : [];
-        html = card('hint', mistake ? 'The opponent often plays this mistake' : 'The move', san, paragraphs([why, ...extra]));
+        html = intro + card('hint', mistake ? 'The opponent often plays this mistake' : 'The move', san, paragraphs([why, ...extra]));
       }
-    } else if (!steps.length) {
-      html = card('plain', 'The idea', opening.name, `${paragraphs([opening.idea, `Use it when: ${opening.when}`, ...(lineSelect.value === 'auto' ? [] : [`This line starts: ${numbered(lineStart(opening, target))}`])])}<ul>${opening.plans.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`);
+    } else if (intro) {
+      html = intro + (steps.length > startPly ? stepCard(steps.length - 1) : '') + (startPly ? '' : ideaCard());
     } else {
       html = steps.length > 1 ? stepCard(steps.length - 2) + stepCard(steps.length - 1) : stepCard(0);
-      if (done) html += card('done', 'What now?', book.lines[target].name, paragraphs([book.lines[target].end]));
+      if (done) html = doneCard() + html;
     }
     if (coachEl.innerHTML !== html) coachEl.innerHTML = html;
   }
@@ -573,8 +654,14 @@ export function mountChess(root) {
   });
 
   on(hintBtn, 'click', nextHint);
-  on(undoBtn, 'click', takeBack);
-  on(restartBtn, 'click', () => restart());
+  on(undoBtn, 'click', () => {
+    if (done && viewPly === null) startLine(target);
+    else takeBack();
+  });
+  on(restartBtn, 'click', () => startLine(target, { fromMoveOne: true }));
+  on(coachEl, 'click', (e) => {
+    if (e.target.closest('[data-action="guide"]')) startLine(target, { guide: true });
+  });
   on($('#chess-flip'), 'click', () => {
     flipped = !flipped;
     render();
@@ -584,11 +671,16 @@ export function mountChess(root) {
     save();
     window.scrollTo(0, 0);
   });
-  on(lineSelect, 'change', () => restart());
+  on(linesEl, 'click', (e) => {
+    const el = e.target.closest('[data-line]');
+    if (!el) return;
+    startLine(Number(el.dataset.line));
+    window.scrollTo(0, 0);
+  });
   on(cardsEl, 'click', (e) => {
     const el = e.target.closest('[data-opening]');
     if (!el) return;
-    openOpening(el.dataset.opening, el.dataset.line ?? 'auto');
+    openOpening(el.dataset.opening, el.dataset.line ? Number(el.dataset.line) : null);
     window.scrollTo(0, 0);
   });
   on(movesEl, 'click', (e) => {
@@ -610,8 +702,8 @@ export function mountChess(root) {
   for (const input of root.querySelectorAll('input[name="chess-opponent"]')) {
     on(input, 'change', () => {
       saved.opponent = input.value;
-      hint = 0;
       selected = -1;
+      if (!pending) resetHint();
       save();
       render();
       scheduleReply();
@@ -622,7 +714,7 @@ export function mountChess(root) {
   if (!document.getElementById('chess-p')) root.insertAdjacentHTML('afterbegin', PIECE_SYMBOLS);
   buildBoard();
   const session = saved.session;
-  if (session && OPENINGS.some((o) => o.id === session.opening)) openOpening(session.opening, session.choice, session);
+  if (session && OPENINGS.some((o) => o.id === session.opening)) openOpening(session.opening, null, session);
   else renderList();
 
   return () => {

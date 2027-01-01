@@ -318,6 +318,12 @@
             </div>
           </section>
 
+          <section class="panel chess-guide" aria-labelledby="chess-lines-label">
+            <h3 id="chess-lines-label">Lines in this opening</h3>
+            <p class="chess-guide-note"><span id="chess-lines-summary"></span>. Tap a line to train it.</p>
+            <div id="chess-lines"></div>
+          </section>
+
           <section class="panel controls" aria-label="Training settings">
             <div class="control-group">
               <span class="control-label" id="chess-opponent-label">Opponent moves</span>
@@ -332,15 +338,11 @@
                 </label>
               </div>
             </div>
-            <div class="control-group">
-              <label class="control-label" for="chess-line">Line</label>
-              <select id="chess-line" class="chess-select"></select>
-            </div>
             <div class="chess-tools">
-              <button class="btn btn-secondary" id="chess-restart" type="button">Start again</button>
+              <button class="btn btn-secondary" id="chess-restart" type="button">Start from move 1</button>
               <button class="btn btn-secondary" id="chess-flip" type="button">Flip board</button>
             </div>
-            <p class="keyboard-hint">Keyboard: arrows and Enter on the board · H hint · U take back · N start again · F flip</p>
+            <p class="keyboard-hint">Keyboard: arrows and Enter on the board · H hint · U take back · N start from move 1 · F flip</p>
           </section>
         </div>
       </div>

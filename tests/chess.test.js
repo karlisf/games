@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromFen, fromSan, legalMoves, play, startPosition } from '../games/chess/rules.js';
-import { OPENINGS, buildBook, applySan, lineStart, otherSide } from '../games/chess/book.js';
+import { OPENINGS, buildBook, applySan, lineStart, nextLine, otherSide, sharedStart } from '../games/chess/book.js';
 import { judge } from '../games/chess/coach.js';
 
 const perft = (pos, depth) =>
@@ -79,4 +79,25 @@ test('guide: every line has its own start, and both sides are linked', () => {
   }
   const links = otherSide(OPENINGS.find((o) => o.id === 'four-knights'));
   assert.deepEqual(links.map((r) => [r.opening.id, r.lines.length]), [['open-game', 4]]);
+});
+
+test('next line: goes in order, skips learned lines and never repeats the same line', () => {
+  const next = (from, learned) => nextLine(5, from, (i) => learned.includes(i));
+  assert.equal(next(-1, []), 0);
+  assert.equal(next(-1, [0, 1]), 2);
+  assert.equal(next(0, [0]), 1);
+  assert.equal(next(4, [0, 4]), 1);
+  assert.equal(next(2, [0, 1, 3, 4]), 3);
+  assert.equal(next(4, [0, 1, 2, 3, 4]), 0);
+});
+
+test('a line starts where it leaves the learned lines', () => {
+  const book = buildBook(OPENINGS.find((o) => o.id === 'four-knights'));
+  assert.equal(sharedStart(book, 1, () => false), 0);
+  assert.equal(sharedStart(book, 1, (i) => i === 0), 7); // up to 4. Bb5, then Black plays Nd4
+  assert.equal(sharedStart(book, 4, (i) => i === 0), 6); // the user must choose 4. d4
+  for (const o of OPENINGS) {
+    const b = buildBook(o);
+    b.lines.forEach((l, i) => assert.ok(sharedStart(b, i, () => true) < l.sans.length, l.name));
+  }
 });

@@ -945,6 +945,16 @@ h1 {
   border-radius: 10px;
 }
 
+.chess-guide-line.active {
+  background: #dfeaf3;
+  border-color: var(--accent);
+}
+
+.chess-note-btn {
+  width: 100%;
+  margin-top: 10px;
+}
+
 .chess-mini {
   display: block;
   width: 100%;
@@ -1025,6 +1035,14 @@ h1 {
 #chess-n .mark {
   fill: var(--chess-detail);
   stroke: none;
+}
+
+/* Plain text, so that it does not look like a button */
+#chess-line-note {
+  padding: 0;
+  font-size: 14px;
+  background: none;
+  border: 0;
 }
 
 .chess-board-wrap {
@@ -1234,18 +1252,6 @@ h1 {
 }
 
 .chess-move-no { margin-left: 5px; }
-
-.chess-select {
-  width: 100%;
-  min-height: 54px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  border: 1px solid #e6e1d9;
-  background: #f3efe8;
-  font: inherit;
-  font-size: 16px;
-  color: var(--ink);
-}
 
 .chess-tools {
   display: flex;
